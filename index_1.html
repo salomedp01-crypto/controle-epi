@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de EPI — Agás / Eugas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --agas:#1B3FA0; --agas-dark:#10245E; --red:#E2231A;
+    --eugas:#0A7D4B; --eugas-dark:#064d2e;
+    --ink:#16202e; --muted:#5b6a7d; --line:#e2e8f0;
+    --bg:#f4f6fa; --card:#ffffff; --zebra:#f2f4f8;
+    --gold:#FFE9A8; --red-l:#FDE0DF; --blue-l:#DDE8FB;
+    --ok:#0A7D4B; --warn:#b7791f; --danger:#c0392b;
+    --brand:var(--agas); --brand-dark:var(--agas-dark);
+    --radius:12px; --shadow:0 1px 2px rgba(16,32,94,.06),0 6px 20px rgba(16,32,94,.06);
+  }
+  body.eugas{--brand:var(--eugas); --brand-dark:var(--eugas-dark);}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+  h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.01em}
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit;font-size:14px}
+  .hidden{display:none!important}
+
+  /* Top bar */
+  header.topbar{background:var(--brand-dark);color:#fff;position:sticky;top:0;z-index:20}
+  .accent{height:4px;background:var(--red)}
+  body.eugas .accent{background:#7ee0af}
+  .topbar-inner{display:flex;align-items:center;gap:16px;padding:12px 20px;max-width:1200px;margin:0 auto}
+  .brandmark{display:flex;align-items:center;gap:12px}
+  .logo-badge{width:40px;height:40px;border-radius:9px;background:#fff;display:grid;place-items:center;font-weight:800;color:var(--brand);font-size:15px;overflow:hidden}
+  .logo-badge img{width:100%;height:100%;object-fit:contain}
+  .brandmark .co{font-weight:800;font-size:16px;line-height:1.1}
+  .brandmark .sub{font-size:11px;opacity:.7;letter-spacing:.04em;text-transform:uppercase}
+  .co-switch{margin-left:auto;display:flex;gap:6px;background:rgba(255,255,255,.12);padding:4px;border-radius:10px}
+  .co-switch button{border:0;background:transparent;color:#fff;padding:6px 14px;border-radius:7px;font-weight:600;font-size:13px;opacity:.75}
+  .co-switch button.active{background:#fff;color:var(--brand-dark);opacity:1}
+
+  nav.tabs{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:56px;z-index:15}
+  .tabs-inner{display:flex;gap:2px;max-width:1200px;margin:0 auto;padding:0 12px;overflow-x:auto}
+  .tabs button{border:0;background:transparent;padding:14px 16px;font-weight:600;font-size:14px;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}
+  .tabs button.active{color:var(--brand);border-bottom-color:var(--red)}
+  body.eugas .tabs button.active{border-bottom-color:var(--eugas)}
+
+  main{max-width:1200px;margin:0 auto;padding:22px 20px 60px}
+  .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+  .page-head h2{font-size:22px}
+  .page-head p{margin:2px 0 0;color:var(--muted);font-size:13px}
+
+  .btn{border:0;border-radius:9px;padding:10px 16px;font-weight:600;font-size:14px;background:var(--brand);color:#fff;display:inline-flex;align-items:center;gap:8px}
+  .btn:hover{filter:brightness(1.06)}
+  .btn.ghost{background:#eef2f8;color:var(--brand-dark)}
+  .btn.red{background:var(--red)}
+  .btn.sm{padding:6px 11px;font-size:13px}
+  .btn.danger{background:#fdecea;color:var(--danger)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card.pad{padding:18px}
+
+  /* Dashboard */
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:22px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+  .stat .n{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1}
+  .stat .l{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:6px;font-weight:600}
+  .stat.alert .n{color:var(--warn)} .stat.bad .n{color:var(--danger)}
+  .alert-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  .alert-card h3{font-size:14px;display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .dot{width:9px;height:9px;border-radius:50%}
+  .dot.w{background:var(--warn)} .dot.r{background:var(--danger)} .dot.b{background:var(--brand)}
+  .alist{list-style:none;margin:0;padding:6px 0;max-height:280px;overflow:auto}
+  .alist li{padding:9px 16px;font-size:13.5px;display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #f1f4f8}
+  .alist li:last-child{border-bottom:0}
+  .alist .who{font-weight:600}
+  .alist .meta{color:var(--muted);font-size:12px}
+  .tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap}
+  .tag.w{background:#fdf3d9;color:var(--warn)} .tag.r{background:var(--red-l);color:var(--danger)} .tag.b{background:var(--blue-l);color:var(--agas-dark)}
+  .empty{padding:26px;text-align:center;color:var(--muted);font-size:13.5px}
+
+  /* Tables */
+  .table-wrap{overflow-x:auto;border-radius:var(--radius)}
+  table{width:100%;border-collapse:collapse;background:var(--card);font-size:13.5px}
+  thead th{background:var(--agas-dark);color:#fff;text-align:left;padding:11px 14px;font-weight:600;font-size:12.5px;white-space:nowrap}
+  body.eugas thead th{background:var(--eugas-dark)}
+  tbody td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tbody tr:nth-child(even){background:var(--zebra)}
+  .row-actions{display:flex;gap:6px}
+  .pill{font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px}
+  .pill.on{background:#e3f5ec;color:var(--ok)} .pill.off{background:#f0f0f0;color:var(--muted)}
+  .searchbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+  .searchbar input,.searchbar select{padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:#fff}
+  .searchbar input[type=search]{min-width:230px}
+
+  /* Forms / modal */
+  .modal-back{position:fixed;inset:0;background:rgba(16,32,94,.45);display:grid;place-items:center;z-index:50;padding:16px}
+  .modal{background:#fff;border-radius:16px;width:100%;max-width:640px;max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .modal.wide{max-width:820px}
+  .modal-head{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;z-index:2}
+  .modal-head h3{font-size:18px}
+  .modal-head .x{border:0;background:#f1f4f8;width:32px;height:32px;border-radius:8px;font-size:18px;color:var(--muted)}
+  .modal-body{padding:20px 22px}
+  .modal-foot{padding:16px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;position:sticky;bottom:0;background:#fff}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:5px}
+  .field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fff}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--brand);border-color:transparent}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  @media(max-width:600px){.grid2,.grid3{grid-template-columns:1fr}}
+
+  /* Delivery items builder */
+  .item-row{display:grid;grid-template-columns:2.4fr 1fr 1.4fr auto;gap:8px;align-items:end;margin-bottom:8px}
+  @media(max-width:600px){.item-row{grid-template-columns:1fr 1fr}}
+  .item-row .field{margin:0}
+  .rm{border:0;background:#fdecea;color:var(--danger);border-radius:8px;width:38px;height:38px;font-size:18px}
+  .stockhint{font-size:11px;color:var(--muted);margin-top:3px}
+  .stockhint.low{color:var(--danger);font-weight:600}
+
+  /* Signature */
+  .sig-box{border:2px dashed var(--line);border-radius:12px;background:#fff}
+  .sig-box canvas{width:100%;height:180px;touch-action:none;border-radius:10px;display:block}
+  .sig-tools{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+  .sig-tools span{font-size:12px;color:var(--muted)}
+
+  .declar{background:var(--zebra);border:1px solid var(--line);border-radius:10px;padding:14px;font-size:12.5px;color:#33465e;line-height:1.55;margin:14px 0}
+
+  /* Setup banner */
+  .setup{background:#fff4e5;border:1px solid #f0c78a;color:#7a4c12;padding:14px 18px;border-radius:12px;margin-bottom:18px;font-size:13.5px}
+  .setup code{background:#fff;padding:1px 6px;border-radius:5px;border:1px solid #eecfa0}
+
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:10px;font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:transform .3s;z-index:80}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .toast.ok{background:#0A7D4B} .toast.err{background:#c0392b}
+  .loading{display:grid;place-items:center;padding:50px;color:var(--muted)}
+  .spin{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:sp 1s linear infinite;margin-bottom:10px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .muted{color:var(--muted)} .right{text-align:right} .center{text-align:center} .nowrap{white-space:nowrap}
+  .b{font-weight:700}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brandmark">
+      <div class="logo-badge" id="logoBadge">AG</div>
+      <div>
+        <div class="co" id="coName">Agás Gases Ltda</div>
+        <div class="sub">Controle de EPI · NR-6</div>
+      </div>
+    </div>
+    <div class="co-switch">
+      <button id="btnAgas" class="active" onclick="setCompany('agas')">Agás</button>
+      <button id="btnEugas" onclick="setCompany('eugas')">Eugas</button>
+    </div>
+  </div>
+  <div class="accent"></div>
+</header>
+
+<nav class="tabs">
+  <div class="tabs-inner" id="tabs">
+    <button class="active" data-tab="painel" onclick="go('painel')">Painel</button>
+    <button data-tab="entrega" onclick="go('entrega')">Nova entrega</button>
+    <button data-tab="fichas" onclick="go('fichas')">Fichas &amp; histórico</button>
+    <button data-tab="epis" onclick="go('epis')">EPIs &amp; estoque</button>
+    <button data-tab="funcionarios" onclick="go('funcionarios')">Funcionários</button>
+    <button data-tab="importar" onclick="go('importar')">Importar</button>
+  </div>
+</nav>
+
+<main id="app">
+  <div id="setupBanner" class="setup hidden">
+    <b>Configuração pendente.</b> Cole os dados do seu projeto Firebase no topo do arquivo (objeto <code>firebaseConfig</code>) para o app salvar e ler os dados. Sem isso, você consegue navegar mas nada é gravado.
+  </div>
+
+  <!-- PAINEL -->
+  <section id="page-painel">
+    <div class="page-head">
+      <div><h2>Painel</h2><p id="painelSub">Visão geral e alertas de EPI</p></div>
+      <button class="btn ghost sm" onclick="loadAll()">Atualizar</button>
+    </div>
+    <div class="stat-grid" id="stats"></div>
+    <div class="alert-cols">
+      <div class="card alert-card"><h3><span class="dot r"></span>Trocas vencidas (vida útil)</h3><ul class="alist" id="alTrocas"></ul></div>
+      <div class="card alert-card"><h3><span class="dot w"></span>CA vencido / a vencer (60 dias)</h3><ul class="alist" id="alCA"></ul></div>
+      <div class="card alert-card"><h3><span class="dot b"></span>Estoque no mínimo</h3><ul class="alist" id="alEstoque"></ul></div>
+    </div>
+  </section>
+
+  <!-- NOVA ENTREGA -->
+  <section id="page-entrega" class="hidden">
+    <div class="page-head"><div><h2>Nova entrega de EPI</h2><p>Registro com assinatura do funcionário — baixa automática no estoque</p></div></div>
+    <div class="card pad">
+      <div class="grid2">
+        <div class="field"><label>Funcionário</label>
+          <select id="entFunc"><option value="">Selecione...</option></select></div>
+        <div class="field"><label>Data da entrega</label><input type="date" id="entData"></div>
+      </div>
+      <div class="field"><label>Responsável pela entrega</label><input id="entResp" placeholder="Quem está entregando (RH/almoxarifado)"></div>
+
+      <h3 style="font-size:15px;margin:18px 0 10px">Itens entregues</h3>
+      <div id="itemList"></div>
+      <button class="btn ghost sm" onclick="addItemRow()">+ Adicionar EPI</button>
+
+      <div class="declar" id="declarText"></div>
+
+      <div class="field"><label>Assinatura do funcionário</label>
+        <div class="sig-box"><canvas id="sig"></canvas></div>
+        <div class="sig-tools"><span>Assine com o dedo (celular) ou mouse</span><button class="btn ghost sm" type="button" onclick="clearSig()">Limpar</button></div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px">
+        <button class="btn" id="btnSalvarEntrega" onclick="salvarEntrega()">Registrar entrega</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FICHAS -->
+  <section id="page-fichas" class="hidden">
+    <div class="page-head"><div><h2>Fichas &amp; histórico</h2><p>Entregas registradas · gere o PDF ou registre devolução</p></div></div>
+    <div class="searchbar">
+      <input type="search" id="fFichaBusca" placeholder="Buscar por funcionário..." oninput="renderFichas()">
+      <select id="fFichaStatus" onchange="renderFichas()">
+        <option value="">Todas</option><option value="ativa">Em uso</option><option value="devolvida">Devolvidas</option>
+      </select>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Data</th><th>Funcionário</th><th>Itens</th><th>Status</th><th class="right">Ações</th></tr></thead>
+      <tbody id="fichasBody"></tbody>
+    </table></div>
+  </section>
+
+  <!-- EPIS -->
+  <section id="page-epis" class="hidden">
+    <div class="page-head"><div><h2>EPIs &amp; estoque</h2><p>Catálogo com CA, validade e saldo</p></div>
+      <div style="display:flex;gap:8px"><button class="btn ghost" onclick="openEntrada()">Entrada de estoque</button><button class="btn" onclick="openEpi()">+ Novo EPI</button></div>
+    </div>
+    <div class="searchbar"><input type="search" id="fEpiBusca" placeholder="Buscar EPI ou CA..." oninput="renderEpis()"></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>EPI</th><th>CA</th><th>Validade CA</th><th>Vida útil</th><th class="right">Estoque</th><th class="right">Mín.</th><th class="right">Ações</th></tr></thead>
+      <tbody id="episBody"></tbody>
+    </table></div>
+  </section>
+
+  <!-- FUNCIONARIOS -->
+  <section id="page-funcionarios" class="hidden">
+    <div class="page-head"><div><h2>Funcionários</h2><p id="funcSub">Cadastro por empresa</p></div>
+      <button class="btn" onclick="openFunc()">+ Novo funcionário</button></div>
+    <div class="searchbar"><input type="search" id="fFuncBusca" placeholder="Buscar por nome ou função..." oninput="renderFuncs()"></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Nome</th><th>Função</th><th>CPF</th><th>Matrícula</th><th>Status</th><th class="right">Ações</th></tr></thead>
+      <tbody id="funcsBody"></tbody>
+    </table></div>
+  </section>
+
+  <!-- IMPORTAR -->
+  <section id="page-importar" class="hidden">
+    <div class="page-head"><div><h2>Importar planilha</h2><p>Carrega funcionários e EPIs a partir do arquivo <b>EPI_para_importar.xlsx</b></p></div></div>
+    <div class="card pad">
+      <p class="muted" style="margin-top:0;font-size:13.5px">O app lê as abas <b>Funcionarios_Agas</b>, <b>Funcionarios_Eugas</b> e <b>EPIs</b>. Linhas de exemplo e já cadastradas (mesmo nome/empresa) são ignoradas automaticamente.</p>
+      <div class="field" style="max-width:420px">
+        <label>Selecione o arquivo (.xlsx)</label>
+        <input type="file" id="impFile" accept=".xlsx,.xls,.csv" onchange="lerPlanilha(this)">
+      </div>
+      <div id="impPreview"></div>
+    </div>
+  </section>
+</main>
+
+<div id="modalRoot"></div>
+<div id="toast" class="toast"></div>
+
+<!-- ===================== LIBS ===================== -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script>
+/* =========================================================================
+   1) CONFIGURAÇÃO  —  EDITE ESTA SEÇÃO
+   ========================================================================= */
+
+// Cole aqui a config do seu projeto Firebase (Console > Configurações do projeto > App Web).
+// Pode reutilizar um projeto existente (ex.: admissao-agas-eugas) ou criar "controle-epi".
+const firebaseConfig = {
+  apiKey: "AIzaSyDgafiEXMGAiNmwLp4eKOarxeqzIU6XJx0",
+  authDomain: "controle-epi-5a728.firebaseapp.com",
+  projectId: "controle-epi-5a728",
+  storageBucket: "controle-epi-5a728.firebasestorage.app",
+  messagingSenderId: "99198801040",
+  appId: "1:99198801040:web:d7d4f13a1d2401bbf3f415"
+};
+
+// Dados das empresas (aparecem nos PDFs). Preencha telefone/e-mail/CNPJ e o link do logo.
+const COMPANIES = {
+  agas: {
+    nome: "Agás Gases Ltda",
+    cnpj: "",                       // ex.: "00.000.000/0001-00"
+    endereco: "Av. São João, 3462 — Centro, Itaúna/MG — CEP 35680-065",
+    telefone: "",                   // ex.: "(37) 0000-0000"
+    email: "",
+    logoUrl: "",                    // URL pública do logo (PNG). Vazio = usa iniciais
+    cor: [27,63,160],               // #1B3FA0
+    corEscura: [16,36,94]           // #10245E
+  },
+  eugas: {
+    nome: "Eugas Comércio de Gases Eireli",
+    cnpj: "",
+    endereco: "Av. São João, 4613 — Lourdes, Itaúna/MG — CEP 35680-237",
+    telefone: "",
+    email: "",
+    logoUrl: "",
+    cor: [10,125,75],               // #0A7D4B
+    corEscura: [6,77,46]
+  }
+};
+
+const DECLARACAO = "Declaro ter recebido gratuitamente os EPIs acima discriminados, em perfeitas condições de uso, e treinamento quanto ao uso correto, higienização, guarda e conservação. Comprometo-me a utilizá-los durante toda a jornada de trabalho e a comunicar qualquer alteração que os torne impróprios para uso, conforme a NR-6 e o art. 158 da CLT. Responsabilizo-me pela devolução dos equipamentos em caso de desligamento.";
+
+/* =========================================================================
+   2) INICIALIZAÇÃO
+   ========================================================================= */
+let db=null, CONFIGURED=false;
+try{
+  if(firebaseConfig.projectId && firebaseConfig.projectId!=="SEU_PROJETO"){
+    firebase.initializeApp(firebaseConfig);
+    db=firebase.firestore(); CONFIGURED=true;
+  }
+}catch(e){ console.error(e); }
+
+let COMPANY='agas';
+let DATA={funcionarios:[],epis:[],entregas:[]};
+const FV=()=> firebase.firestore.FieldValue;
+
+/* helpers */
+const $=s=>document.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e;};
+const esc=s=>(s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const todayISO=()=> new Date().toISOString().slice(0,10);
+const fmtBR=iso=>{ if(!iso)return '—'; const [y,m,d]=iso.slice(0,10).split('-'); return `${d}/${m}/${y}`; };
+const daysBetween=(a,b)=> Math.round((new Date(b)-new Date(a))/86400000);
+function toast(msg,type){const t=$('#toast');t.textContent=msg;t.className='toast show '+(type||'');setTimeout(()=>t.className='toast',2600);}
+
+function setCompany(c){
+  COMPANY=c;
+  document.body.classList.toggle('eugas', c==='eugas');
+  $('#btnAgas').classList.toggle('active',c==='agas');
+  $('#btnEugas').classList.toggle('active',c==='eugas');
+  const co=COMPANIES[c];
+  $('#coName').textContent=co.nome;
+  const badge=$('#logoBadge');
+  if(co.logoUrl){ badge.innerHTML=`<img src="${co.logoUrl}" alt="">`; }
+  else{ badge.innerHTML = c==='agas'?'AG':'EU'; }
+  $('#painelSub').textContent=`Visão geral e alertas · ${co.nome}`;
+  $('#funcSub').textContent=`Cadastro · ${co.nome}`;
+  renderAll();
+}
+
+function go(tab){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));
+  $('#page-'+tab).classList.remove('hidden');
+  if(tab==='entrega') prepEntrega();
+}
+
+/* =========================================================================
+   3) CARREGAMENTO DE DADOS
+   ========================================================================= */
+async function loadAll(){
+  if(!CONFIGURED){ $('#setupBanner').classList.remove('hidden'); renderAll(); return; }
+  try{
+    const [f,e,g]=await Promise.all([
+      db.collection('funcionarios').get(),
+      db.collection('epis').get(),
+      db.collection('entregas').orderBy('data','desc').get()
+    ]);
+    DATA.funcionarios=f.docs.map(d=>({id:d.id,...d.data()}));
+    DATA.epis=e.docs.map(d=>({id:d.id,...d.data()}));
+    DATA.entregas=g.docs.map(d=>({id:d.id,...d.data()}));
+    renderAll();
+  }catch(err){ console.error(err); toast('Erro ao carregar dados — verifique as regras do Firestore','err'); }
+}
+
+const byCompany=arr=>arr.filter(x=>x.empresa===COMPANY);
+
+function renderAll(){ renderPainel(); renderFuncs(); renderEpis(); renderFichas(); }
+
+/* =========================================================================
+   4) PAINEL
+   ========================================================================= */
+function computeAlerts(){
+  const epis=byCompany(DATA.epis), funcs=byCompany(DATA.funcionarios), entregas=byCompany(DATA.entregas);
+  const hoje=todayISO();
+  // Estoque no mínimo
+  const estoqueBaixo=epis.filter(e=> Number(e.estoque||0) <= Number(e.estoqueMinimo||0));
+  // CA vencido / a vencer 60 dias
+  const caAlert=epis.filter(e=> e.caValidade && daysBetween(hoje,e.caValidade) <= 60);
+  // Trocas vencidas: última entrega ativa de cada (func+epi) + vida útil < hoje
+  const last={};
+  entregas.filter(g=>g.status!=='devolvida').forEach(g=>{
+    (g.itens||[]).forEach(it=>{
+      const k=g.funcionarioId+'|'+it.epiId;
+      if(!last[k] || g.data>last[k].data) last[k]={data:g.data,func:g.funcionarioNome,epi:it.descricao,epiId:it.epiId,funcId:g.funcionarioId};
+    });
+  });
+  const trocas=[];
+  Object.values(last).forEach(r=>{
+    const epi=epis.find(e=>e.id===r.epiId); if(!epi||!epi.vidaUtilDias)return;
+    const venc=new Date(r.data); venc.setDate(venc.getDate()+Number(epi.vidaUtilDias));
+    const vISO=venc.toISOString().slice(0,10);
+    const func=funcs.find(f=>f.id===r.funcId); if(func && func.ativo===false) return;
+    if(vISO<=hoje) trocas.push({...r,venc:vISO,dias:daysBetween(vISO,hoje)});
+  });
+  trocas.sort((a,b)=>b.dias-a.dias);
+  return {estoqueBaixo,caAlert,trocas,epis,funcs,entregas};
+}
+
+function renderPainel(){
+  const a=computeAlerts();
+  const ativos=a.funcs.filter(f=>f.ativo!==false).length;
+  $('#stats').innerHTML='';
+  const stats=[
+    {n:ativos,l:'Funcionários ativos'},
+    {n:a.epis.length,l:'EPIs no catálogo'},
+    {n:a.trocas.length,l:'Trocas vencidas',cls:a.trocas.length?'bad':''},
+    {n:a.caAlert.length,l:'CA a vencer',cls:a.caAlert.length?'alert':''},
+    {n:a.estoqueBaixo.length,l:'Estoque no mínimo',cls:a.estoqueBaixo.length?'alert':''}
+  ];
+  stats.forEach(s=> $('#stats').appendChild(el('div','stat '+(s.cls||''),`<div class="n">${s.n}</div><div class="l">${s.l}</div>`)));
+
+  const ul=(id,items,render,emptyMsg)=>{
+    const box=$(id); box.innerHTML='';
+    if(!items.length){ box.innerHTML=`<div class="empty">${emptyMsg}</div>`; return; }
+    items.forEach(i=> box.appendChild(el('li',null,render(i))));
+  };
+  ul('#alTrocas',a.trocas,r=>`<div><div class="who">${esc(r.func)}</div><div class="meta">${esc(r.epi)} · venceu ${fmtBR(r.venc)}</div></div><span class="tag r">${r.dias}d</span>`,'Nenhuma troca vencida. 👍');
+  ul('#alCA',a.caAlert,e=>{const d=daysBetween(todayISO(),e.caValidade);return `<div><div class="who">${esc(e.descricao)}</div><div class="meta">CA ${esc(e.ca||'—')}</div></div><span class="tag ${d<0?'r':'w'}">${d<0?'vencido':d+'d'}</span>`;},'Nenhum CA a vencer.');
+  ul('#alEstoque',a.estoqueBaixo,e=>`<div><div class="who">${esc(e.descricao)}</div><div class="meta">Mín.: ${e.estoqueMinimo||0} ${esc(e.unidade||'un')}</div></div><span class="tag b">${e.estoque||0} ${esc(e.unidade||'')}</span>`,'Estoque em dia.');
+}
+
+/* =========================================================================
+   5) FUNCIONÁRIOS
+   ========================================================================= */
+function renderFuncs(){
+  const q=($('#fFuncBusca')?.value||'').toLowerCase();
+  let list=byCompany(DATA.funcionarios).sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
+  if(q) list=list.filter(f=>(f.nome+' '+(f.funcao||'')).toLowerCase().includes(q));
+  const b=$('#funcsBody'); b.innerHTML='';
+  if(!list.length){ b.innerHTML=`<tr><td colspan="6"><div class="empty">Nenhum funcionário cadastrado para ${esc(COMPANIES[COMPANY].nome)}.</div></td></tr>`; return; }
+  list.forEach(f=>{
+    const tr=el('tr',null,`<td class="b">${esc(f.nome)}</td><td>${esc(f.funcao||'—')}</td><td class="nowrap">${esc(f.cpf||'—')}</td><td>${esc(f.matricula||'—')}</td>
+      <td><span class="pill ${f.ativo===false?'off':'on'}">${f.ativo===false?'Inativo':'Ativo'}</span></td>
+      <td class="right"><div class="row-actions" style="justify-content:flex-end">
+        <button class="btn ghost sm" onclick="openFunc('${f.id}')">Editar</button>
+        <button class="btn danger sm" onclick="delDoc('funcionarios','${f.id}','${esc(f.nome)}')">Excluir</button></div></td>`);
+    b.appendChild(tr);
+  });
+}
+function openFunc(id){
+  const f=id?DATA.funcionarios.find(x=>x.id===id):{};
+  modal(`${id?'Editar':'Novo'} funcionário`, `
+    <div class="field"><label>Nome completo *</label><input id="m_nome" value="${esc(f.nome||'')}"></div>
+    <div class="grid2">
+      <div class="field"><label>Função / cargo</label><input id="m_funcao" value="${esc(f.funcao||'')}"></div>
+      <div class="field"><label>Matrícula</label><input id="m_matricula" value="${esc(f.matricula||'')}"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>CPF</label><input id="m_cpf" value="${esc(f.cpf||'')}"></div>
+      <div class="field"><label>Situação</label><select id="m_ativo"><option value="true" ${f.ativo!==false?'selected':''}>Ativo</option><option value="false" ${f.ativo===false?'selected':''}>Inativo</option></select></div>
+    </div>`,
+    async()=>{
+      const nome=$('#m_nome').value.trim(); if(!nome){toast('Informe o nome','err');return false;}
+      const rec={nome,funcao:$('#m_funcao').value.trim(),matricula:$('#m_matricula').value.trim(),cpf:$('#m_cpf').value.trim(),ativo:$('#m_ativo').value==='true',empresa:COMPANY};
+      await save('funcionarios',id,rec); toast('Funcionário salvo','ok'); return true;
+    });
+}
+
+/* =========================================================================
+   6) EPIS & ESTOQUE
+   ========================================================================= */
+function renderEpis(){
+  const q=($('#fEpiBusca')?.value||'').toLowerCase();
+  let list=byCompany(DATA.epis).sort((a,b)=>(a.descricao||'').localeCompare(b.descricao||''));
+  if(q) list=list.filter(e=>(e.descricao+' '+(e.ca||'')).toLowerCase().includes(q));
+  const b=$('#episBody'); b.innerHTML='';
+  if(!list.length){ b.innerHTML=`<tr><td colspan="7"><div class="empty">Nenhum EPI cadastrado. Clique em “Novo EPI”.</div></td></tr>`; return; }
+  list.forEach(e=>{
+    const low=Number(e.estoque||0)<=Number(e.estoqueMinimo||0);
+    const caD=e.caValidade?daysBetween(todayISO(),e.caValidade):null;
+    const caTag=caD==null?'':(caD<0?`<span class="tag r">vencido</span>`:(caD<=60?`<span class="tag w">${caD}d</span>`:''));
+    const tr=el('tr',null,`<td class="b">${esc(e.descricao)}</td><td>${esc(e.ca||'—')}</td>
+      <td class="nowrap">${fmtBR(e.caValidade)} ${caTag}</td>
+      <td>${e.vidaUtilDias?e.vidaUtilDias+' dias':'—'}</td>
+      <td class="right ${low?'b':''}" style="${low?'color:var(--danger)':''}">${e.estoque||0} ${esc(e.unidade||'')}</td>
+      <td class="right">${e.estoqueMinimo||0}</td>
+      <td class="right"><div class="row-actions" style="justify-content:flex-end">
+        <button class="btn ghost sm" onclick="openEpi('${e.id}')">Editar</button>
+        <button class="btn danger sm" onclick="delDoc('epis','${e.id}','${esc(e.descricao)}')">Excluir</button></div></td>`);
+    b.appendChild(tr);
+  });
+}
+function openEpi(id){
+  const e=id?DATA.epis.find(x=>x.id===id):{};
+  modal(`${id?'Editar':'Novo'} EPI`,`
+    <div class="field"><label>Descrição do EPI *</label><input id="m_desc" value="${esc(e.descricao||'')}" placeholder="Ex.: Luva de raspa cano longo"></div>
+    <div class="grid2">
+      <div class="field"><label>Nº do CA</label><input id="m_ca" value="${esc(e.ca||'')}"></div>
+      <div class="field"><label>Validade do CA</label><input type="date" id="m_caval" value="${esc(e.caValidade||'')}"></div>
+    </div>
+    <div class="grid3">
+      <div class="field"><label>Vida útil (dias)</label><input type="number" id="m_vida" value="${e.vidaUtilDias||''}" placeholder="Ex.: 90"></div>
+      <div class="field"><label>Unidade</label><input id="m_un" value="${esc(e.unidade||'un')}"></div>
+      <div class="field"><label>Estoque mínimo</label><input type="number" id="m_min" value="${e.estoqueMinimo||0}"></div>
+    </div>
+    <div class="field"><label>Estoque atual ${id?'(ajuste manual)':''}</label><input type="number" id="m_est" value="${e.estoque||0}">
+      <div class="stockhint">Para compras use “Entrada de estoque” — mantém o histórico. Aqui é ajuste direto.</div></div>`,
+    async()=>{
+      const descricao=$('#m_desc').value.trim(); if(!descricao){toast('Informe a descrição','err');return false;}
+      const rec={descricao,ca:$('#m_ca').value.trim(),caValidade:$('#m_caval').value||'',vidaUtilDias:Number($('#m_vida').value)||0,unidade:$('#m_un').value.trim()||'un',estoqueMinimo:Number($('#m_min').value)||0,estoque:Number($('#m_est').value)||0,empresa:COMPANY};
+      await save('epis',id,rec); toast('EPI salvo','ok'); return true;
+    });
+}
+function openEntrada(){
+  const list=byCompany(DATA.epis).sort((a,b)=>(a.descricao||'').localeCompare(b.descricao||''));
+  if(!list.length){toast('Cadastre um EPI primeiro','err');return;}
+  const opts=list.map(e=>`<option value="${e.id}">${esc(e.descricao)} (saldo ${e.estoque||0})</option>`).join('');
+  modal('Entrada de estoque',`
+    <div class="field"><label>EPI</label><select id="e_epi">${opts}</select></div>
+    <div class="grid2">
+      <div class="field"><label>Quantidade recebida *</label><input type="number" id="e_qtd" min="1" value=""></div>
+      <div class="field"><label>Data</label><input type="date" id="e_data" value="${todayISO()}"></div>
+    </div>
+    <div class="field"><label>Nota / fornecedor (opcional)</label><input id="e_obs" placeholder="Ex.: NF 1234 — Fornecedor X"></div>`,
+    async()=>{
+      const qtd=Number($('#e_qtd').value); if(!qtd||qtd<=0){toast('Informe a quantidade','err');return false;}
+      const epiId=$('#e_epi').value;
+      await db.collection('epis').doc(epiId).update({estoque:FV().increment(qtd)});
+      await db.collection('movimentacoes').add({tipo:'entrada',epiId,quantidade:qtd,data:$('#e_data').value,obs:$('#e_obs').value.trim(),empresa:COMPANY,criadoEm:FV().serverTimestamp()});
+      toast('Entrada registrada','ok'); await loadAll(); return true;
+    });
+}
+
+/* =========================================================================
+   7) NOVA ENTREGA
+   ========================================================================= */
+let sigCtx=null, sigDrawing=false, sigHasInk=false;
+function prepEntrega(){
+  const funcs=byCompany(DATA.funcionarios).filter(f=>f.ativo!==false).sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
+  $('#entFunc').innerHTML='<option value="">Selecione...</option>'+funcs.map(f=>`<option value="${f.id}">${esc(f.nome)} — ${esc(f.funcao||'')}</option>`).join('');
+  $('#entData').value=todayISO();
+  $('#declarText').textContent=DECLARACAO;
+  $('#itemList').innerHTML=''; addItemRow();
+  initSig();
+}
+function epiOptions(sel){
+  const list=byCompany(DATA.epis).sort((a,b)=>(a.descricao||'').localeCompare(b.descricao||''));
+  return '<option value="">EPI...</option>'+list.map(e=>`<option value="${e.id}" ${e.id===sel?'selected':''}>${esc(e.descricao)}</option>`).join('');
+}
+function addItemRow(){
+  const row=el('div','item-row');
+  row.innerHTML=`
+    <div class="field"><label>EPI</label><select class="it-epi" onchange="stockHint(this)">${epiOptions()}</select><div class="stockhint"></div></div>
+    <div class="field"><label>Qtd</label><input type="number" class="it-qtd" min="1" value="1" onchange="stockHint(this)"></div>
+    <div class="field"><label>Motivo</label><select class="it-motivo">
+      <option>1ª entrega</option><option>Troca (vida útil)</option><option>Dano / defeito</option><option>Perda</option><option>Reposição</option></select></div>
+    <button class="rm" title="Remover" onclick="this.closest('.item-row').remove()">×</button>`;
+  $('#itemList').appendChild(row);
+}
+function stockHint(inp){
+  const row=inp.closest('.item-row');
+  const epiId=row.querySelector('.it-epi').value;
+  const qtd=Number(row.querySelector('.it-qtd').value)||0;
+  const hint=row.querySelector('.stockhint');
+  const e=DATA.epis.find(x=>x.id===epiId);
+  if(!e){hint.textContent='';return;}
+  const saldo=Number(e.estoque||0);
+  const falta=qtd>saldo;
+  hint.textContent=`Saldo: ${saldo} ${e.unidade||''}${falta?' — insuficiente!':''}`;
+  hint.className='stockhint'+(falta?' low':'');
+}
+function initSig(){
+  const c=$('#sig'); const r=c.getBoundingClientRect();
+  c.width=r.width*2; c.height=180*2;
+  sigCtx=c.getContext('2d'); sigCtx.scale(2,2); sigCtx.lineWidth=2.2; sigCtx.lineCap='round'; sigCtx.strokeStyle='#10245E';
+  sigHasInk=false;
+  const pos=ev=>{const b=c.getBoundingClientRect();const t=ev.touches?ev.touches[0]:ev;return{x:t.clientX-b.left,y:t.clientY-b.top};};
+  const start=ev=>{ev.preventDefault();sigDrawing=true;const p=pos(ev);sigCtx.beginPath();sigCtx.moveTo(p.x,p.y);};
+  const move=ev=>{if(!sigDrawing)return;ev.preventDefault();const p=pos(ev);sigCtx.lineTo(p.x,p.y);sigCtx.stroke();sigHasInk=true;};
+  const end=()=>{sigDrawing=false;};
+  c.onmousedown=start;c.onmousemove=move;window.onmouseup=end;
+  c.ontouchstart=start;c.ontouchmove=move;c.ontouchend=end;
+}
+function clearSig(){const c=$('#sig');sigCtx.clearRect(0,0,c.width,c.height);sigHasInk=false;}
+
+async function salvarEntrega(){
+  const funcId=$('#entFunc').value;
+  if(!funcId){toast('Selecione o funcionário','err');return;}
+  const func=DATA.funcionarios.find(f=>f.id===funcId);
+  const rows=[...document.querySelectorAll('#itemList .item-row')];
+  const itens=[];
+  for(const row of rows){
+    const epiId=row.querySelector('.it-epi').value;
+    const qtd=Number(row.querySelector('.it-qtd').value)||0;
+    if(!epiId||qtd<=0) continue;
+    const e=DATA.epis.find(x=>x.id===epiId);
+    itens.push({epiId,descricao:e.descricao,ca:e.ca||'',quantidade:qtd,motivo:row.querySelector('.it-motivo').value});
+  }
+  if(!itens.length){toast('Adicione ao menos um EPI','err');return;}
+  if(!sigHasInk){toast('Colete a assinatura do funcionário','err');return;}
+  const btn=$('#btnSalvarEntrega'); btn.disabled=true; btn.textContent='Salvando...';
+  try{
+    const assinatura=$('#sig').toDataURL('image/png');
+    const rec={
+      funcionarioId:funcId, funcionarioNome:func.nome, funcao:func.funcao||'', cpf:func.cpf||'', matricula:func.matricula||'',
+      empresa:COMPANY, data:$('#entData').value||todayISO(), responsavel:$('#entResp').value.trim(),
+      itens, assinatura, status:'ativa', criadoEm:FV().serverTimestamp()
+    };
+    if(CONFIGURED){
+      const ref=await db.collection('entregas').add(rec);
+      for(const it of itens){ await db.collection('epis').doc(it.epiId).update({estoque:FV().increment(-it.quantidade)}); }
+      rec.id=ref.id;
+      await loadAll();
+    }
+    toast('Entrega registrada','ok');
+    gerarPDF(rec);
+    go('fichas');
+  }catch(err){ console.error(err); toast('Erro ao salvar — verifique a conexão/regras','err'); }
+  finally{ btn.disabled=false; btn.textContent='Registrar entrega'; }
+}
+
+/* =========================================================================
+   8) FICHAS & DEVOLUÇÃO
+   ========================================================================= */
+function renderFichas(){
+  const q=($('#fFichaBusca')?.value||'').toLowerCase();
+  const st=$('#fFichaStatus')?.value||'';
+  let list=byCompany(DATA.entregas);
+  if(q) list=list.filter(g=>(g.funcionarioNome||'').toLowerCase().includes(q));
+  if(st) list=list.filter(g=>(g.status||'ativa')===st);
+  const b=$('#fichasBody'); b.innerHTML='';
+  if(!list.length){ b.innerHTML=`<tr><td colspan="5"><div class="empty">Nenhuma ficha registrada.</div></td></tr>`; return; }
+  list.forEach(g=>{
+    const resumo=(g.itens||[]).map(i=>`${i.quantidade}× ${esc(i.descricao)}`).join(', ');
+    const dev=g.status==='devolvida';
+    const tr=el('tr',null,`<td class="nowrap">${fmtBR(g.data)}</td><td class="b">${esc(g.funcionarioNome)}</td>
+      <td style="max-width:340px">${resumo}</td>
+      <td><span class="pill ${dev?'off':'on'}">${dev?'Devolvida':'Em uso'}</span></td>
+      <td class="right"><div class="row-actions" style="justify-content:flex-end">
+        <button class="btn ghost sm" onclick="gerarPDFById('${g.id}')">PDF</button>
+        ${dev?'':`<button class="btn ghost sm" onclick="devolver('${g.id}')">Devolução</button>`}
+        <button class="btn danger sm" onclick="delDoc('entregas','${g.id}','ficha de ${esc(g.funcionarioNome)}')">Excluir</button></div></td>`);
+    b.appendChild(tr);
+  });
+}
+async function devolver(id){
+  const g=DATA.entregas.find(x=>x.id===id);
+  if(!confirm(`Registrar devolução de todos os itens da ficha de ${g.funcionarioNome}? (retorna a quantidade ao estoque)`)) return;
+  try{
+    if(CONFIGURED){
+      await db.collection('entregas').doc(id).update({status:'devolvida',devolvidoEm:todayISO()});
+      for(const it of (g.itens||[])){ await db.collection('epis').doc(it.epiId).update({estoque:FV().increment(it.quantidade)}); }
+      await loadAll();
+    }
+    toast('Devolução registrada','ok');
+  }catch(e){ console.error(e); toast('Erro ao registrar devolução','err'); }
+}
+
+/* =========================================================================
+   9) GERAÇÃO DE PDF (padrão Agás/Eugas)
+   ========================================================================= */
+function gerarPDFById(id){ const g=DATA.entregas.find(x=>x.id===id); if(g) gerarPDF(g); }
+async function loadImg(url){ return new Promise(res=>{ if(!url)return res(null); const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>res(i); i.onerror=()=>res(null); i.src=url; }); }
+
+async function gerarPDF(g){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'pt',format:'a4'});
+  const W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight();
+  const co=COMPANIES[g.empresa||COMPANY];
+  const [r,gr,bl]=co.cor, [dr,dg,dbl]=co.corEscura;
+  const M=40;
+
+  // faixa superior + detalhe vermelho
+  doc.setFillColor(r,gr,bl); doc.rect(0,0,W,52,'F');
+  doc.setFillColor(226,35,26); doc.rect(0,52,W,4,'F');
+  // logo
+  const logo=await loadImg(co.logoUrl);
+  if(logo){ try{ doc.addImage(logo,'PNG',M,10,90,34,undefined,'FAST'); }catch(e){} }
+  doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(15);
+  doc.text(co.nome, logo?M+104:M, 27);
+  doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
+  doc.text(co.endereco, logo?M+104:M, 42);
+
+  let y=84;
+  doc.setTextColor(dr,dg,dbl); doc.setFont('helvetica','bold'); doc.setFontSize(14);
+  doc.text('FICHA DE CONTROLE DE ENTREGA DE EPI',W/2,y,{align:'center'});
+  doc.setFontSize(8.5); doc.setFont('helvetica','normal'); doc.setTextColor(90,106,125);
+  doc.text('Norma Regulamentadora NR-6 · Equipamento de Proteção Individual',W/2,y+14,{align:'center'});
+  y+=34;
+
+  // bloco dados funcionário
+  doc.setDrawColor(226,232,240); doc.setFillColor(242,244,248);
+  doc.roundedRect(M,y,W-2*M,60,6,6,'FD');
+  doc.setTextColor(40,54,80); doc.setFontSize(9.5);
+  const col2=W/2+10;
+  const L=(lbl,val,x,yy)=>{doc.setFont('helvetica','bold');doc.text(lbl,x,yy);doc.setFont('helvetica','normal');doc.text(val||'—',x+doc.getTextWidth(lbl)+4,yy);};
+  L('Funcionário:',g.funcionarioNome,M+14,y+20);
+  L('Função:',g.funcao,col2,y+20);
+  L('CPF:',g.cpf,M+14,y+37);
+  L('Matrícula:',g.matricula,col2,y+37);
+  L('Data da entrega:',fmtBR(g.data),M+14,y+53);
+  L('Responsável:',g.responsavel,col2,y+53);
+  y+=76;
+
+  // tabela de itens
+  doc.autoTable({
+    startY:y, margin:{left:M,right:M},
+    head:[['Descrição do EPI','Nº CA','Motivo','Qtd']],
+    body:(g.itens||[]).map(i=>[i.descricao,i.ca||'—',i.motivo||'—',String(i.quantidade)]),
+    styles:{font:'helvetica',fontSize:9.5,cellPadding:6,textColor:[30,40,55]},
+    headStyles:{fillColor:[16,36,94],textColor:[255,255,255],halign:'left',fontStyle:'bold'},
+    columnStyles:{1:{halign:'center',cellWidth:70},2:{cellWidth:130},3:{halign:'center',cellWidth:44}},
+    alternateRowStyles:{fillColor:[242,244,248]},
+    theme:'grid', tableLineColor:[226,232,240], tableLineWidth:.5
+  });
+  y=doc.lastAutoTable.finalY+18;
+
+  // declaração
+  doc.setFillColor(242,244,248); doc.setDrawColor(226,232,240);
+  const dTxt=doc.splitTextToSize(DECLARACAO,W-2*M-24);
+  const dH=dTxt.length*11+18;
+  doc.roundedRect(M,y,W-2*M,dH,6,6,'FD');
+  doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(51,70,94);
+  doc.text(dTxt,M+12,y+15);
+  y+=dH+30;
+
+  // assinatura
+  if(g.assinatura){ try{ doc.addImage(g.assinatura,'PNG',M+40,y-38,200,50); }catch(e){} }
+  doc.setDrawColor(120,130,145); doc.line(M+20,y+16,M+280,y+16);
+  doc.setTextColor(90,106,125); doc.setFontSize(9);
+  doc.text('Assinatura do funcionário',M+90,y+30);
+  doc.line(W-M-260,y+16,W-M-20,y+16);
+  doc.text('Assinatura do responsável (empresa)',W-M-230,y+30);
+
+  // rodapé
+  const foot=()=>{ doc.setFillColor(r,gr,bl); doc.rect(0,H-40,W,40,'F');
+    doc.setTextColor(255,255,255); doc.setFont('helvetica','normal'); doc.setFontSize(7.5);
+    const linha=[co.endereco,co.telefone,co.email].filter(Boolean).join('  ·  ');
+    doc.text(linha,W/2,H-24,{align:'center'});
+    if(co.cnpj) doc.text('CNPJ: '+co.cnpj,W/2,H-14,{align:'center'});
+    doc.text('Documento gerado eletronicamente — Controle de EPI',W/2,H-6,{align:'center'}); };
+  foot();
+
+  const nome=(g.funcionarioNome||'ficha').replace(/[^a-z0-9]/gi,'_');
+  doc.save(`Ficha_EPI_${nome}_${(g.data||todayISO())}.pdf`);
+}
+
+/* =========================================================================
+   10) CRUD genérico + MODAL
+   ========================================================================= */
+async function save(col,id,rec){
+  if(!CONFIGURED){ toast('Configure o Firebase para salvar','err'); throw new Error('no config'); }
+  if(id){ await db.collection(col).doc(id).update(rec); }
+  else{ rec.criadoEm=FV().serverTimestamp(); await db.collection(col).add(rec); }
+  await loadAll();
+}
+async function delDoc(col,id,label){
+  if(!confirm(`Excluir ${label}? Esta ação não pode ser desfeita.`)) return;
+  try{ if(CONFIGURED){ await db.collection(col).doc(id).delete(); await loadAll(); } toast('Excluído','ok'); }
+  catch(e){ console.error(e); toast('Erro ao excluir','err'); }
+}
+function modal(title,bodyHTML,onSave){
+  const root=$('#modalRoot');
+  root.innerHTML=`<div class="modal-back" onclick="if(event.target===this)closeModal()">
+    <div class="modal"><div class="modal-head"><h3>${esc(title)}</h3><button class="x" onclick="closeModal()">×</button></div>
+    <div class="modal-body">${bodyHTML}</div>
+    <div class="modal-foot"><button class="btn ghost" onclick="closeModal()">Cancelar</button><button class="btn" id="mSave">Salvar</button></div>
+    </div></div>`;
+  $('#mSave').onclick=async()=>{ const btn=$('#mSave'); btn.disabled=true; try{ const ok=await onSave(); if(ok!==false) closeModal(); }catch(e){ console.error(e); } finally{ btn.disabled=false; } };
+}
+function closeModal(){ $('#modalRoot').innerHTML=''; }
+
+/* =========================================================================
+   11) IMPORTAÇÃO DE PLANILHA
+   ========================================================================= */
+let IMPORT_STAGED=null;
+
+function normHeader(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,''); }
+function toISODate(v){
+  if(v==null||v==='') return '';
+  if(v instanceof Date && !isNaN(v)) return v.toISOString().slice(0,10);
+  if(typeof v==='number'){ const d=new Date(Date.UTC(1899,11,30)+v*86400000); return d.toISOString().slice(0,10); }
+  const s=String(v).trim();
+  let m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+  if(m){ let[_,d,mo,y]=m; if(y.length===2)y='20'+y; return `${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')}`; }
+  m=s.match(/^\d{4}-\d{2}-\d{2}/); if(m) return s.slice(0,10);
+  return '';
+}
+function findHeaderRow(rows, keyword){
+  const k=normHeader(keyword);
+  for(let i=0;i<rows.length;i++){ if((rows[i]||[]).some(c=>normHeader(c)===k)) return i; }
+  return -1;
+}
+function colMap(headerRow){ const m={}; headerRow.forEach((h,i)=>{ m[normHeader(h)]=i; }); return m; }
+function pick(row,m,keys){ for(const k of keys){ const i=m[normHeader(k)]; if(i!=null && row[i]!=null && row[i]!=='') return row[i]; } return ''; }
+const isExemplo=s=> /exemplo/i.test(String(s||''));
+
+async function lerPlanilha(input){
+  const file=input.files[0]; if(!file) return;
+  const box=$('#impPreview'); box.innerHTML='<div class="loading"><div class="spin"></div>Lendo planilha...</div>';
+  try{
+    const buf=await file.arrayBuffer();
+    const wb=XLSX.read(buf,{cellDates:true});
+    const funcs=[], epis=[];
+
+    const readFunc=(sheetName,empresa)=>{
+      const ws=wb.Sheets[sheetName]; if(!ws) return;
+      const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
+      const hr=findHeaderRow(rows,'Nome'); if(hr<0) return;
+      const m=colMap(rows[hr]);
+      for(let i=hr+1;i<rows.length;i++){
+        const row=rows[i]; const nome=String(pick(row,m,['Nome'])).trim();
+        if(!nome || isExemplo(nome)) continue;
+        const ativoRaw=String(pick(row,m,['Ativo (S/N)','Ativo'])).trim().toUpperCase();
+        funcs.push({
+          nome, empresa,
+          funcao:String(pick(row,m,['Função','Funcao','Cargo'])).trim(),
+          cpf:String(pick(row,m,['CPF'])).trim(),
+          matricula:String(pick(row,m,['Matrícula','Matricula'])).trim(),
+          telefone:String(pick(row,m,['Telefone'])).trim(),
+          area:String(pick(row,m,['Área','Area'])).trim(),
+          ativo: !(ativoRaw==='N'||ativoRaw==='NAO'||ativoRaw==='NÃO')
+        });
+      }
+    };
+    readFunc('Funcionarios_Agas','agas');
+    readFunc('Funcionarios_Eugas','eugas');
+
+    const wsE=wb.Sheets['EPIs'];
+    if(wsE){
+      const rows=XLSX.utils.sheet_to_json(wsE,{header:1,raw:true,defval:''});
+      const hr=findHeaderRow(rows,'Descrição do EPI'); 
+      if(hr>=0){
+        const m=colMap(rows[hr]);
+        for(let i=hr+1;i<rows.length;i++){
+          const row=rows[i]; const desc=String(pick(row,m,['Descrição do EPI','Descricao do EPI','Descrição','Descricao'])).trim();
+          if(!desc || isExemplo(desc)) continue;
+          const emp=String(pick(row,m,['Empresa (A/E)','Empresa'])).trim().toUpperCase();
+          const empresa= emp.startsWith('E')?'eugas':'agas';
+          epis.push({
+            descricao:desc, empresa,
+            fabricante:String(pick(row,m,['Fabricante'])).trim(),
+            ca:String(pick(row,m,['Nº do CA','No do CA','CA','Numero do CA'])).trim(),
+            caValidade:toISODate(pick(row,m,['Validade CA (dd/mm/aaaa)','Validade CA','Validade'])),
+            vidaUtilDias:Number(pick(row,m,['Vida útil (dias)','Vida util (dias)','Vida útil','Vida util']))||0,
+            unidade:String(pick(row,m,['Unidade'])).trim()||'un',
+            estoque:Number(pick(row,m,['Estoque atual','Estoque']))||0,
+            estoqueMinimo:Number(pick(row,m,['Estoque mínimo','Estoque minimo']))||0
+          });
+        }
+      }
+    }
+
+    // marca duplicados já existentes no banco
+    const existFunc=new Set(DATA.funcionarios.map(f=>(f.empresa+'|'+(f.nome||'').toLowerCase().trim())));
+    const existEpi=new Set(DATA.epis.map(e=>(e.empresa+'|'+(e.descricao||'').toLowerCase().trim())));
+    funcs.forEach(f=> f._dup=existFunc.has(f.empresa+'|'+f.nome.toLowerCase()));
+    epis.forEach(e=> e._dup=existEpi.has(e.empresa+'|'+e.descricao.toLowerCase()));
+
+    IMPORT_STAGED={funcs,epis};
+    renderImportPreview();
+  }catch(err){ console.error(err); box.innerHTML=`<div class="empty">Não consegui ler o arquivo. Confirme que é a planilha <b>EPI_para_importar.xlsx</b> com as abas corretas.</div>`; }
+}
+
+function renderImportPreview(){
+  const {funcs,epis}=IMPORT_STAGED;
+  const fNovos=funcs.filter(f=>!f._dup), eNovos=epis.filter(e=>!e._dup);
+  const fA=fNovos.filter(f=>f.empresa==='agas').length, fE=fNovos.filter(f=>f.empresa==='eugas').length;
+  const eA=eNovos.filter(e=>e.empresa==='agas').length, eE=eNovos.filter(e=>e.empresa==='eugas').length;
+  const dupF=funcs.length-fNovos.length, dupE=epis.length-eNovos.length;
+
+  const sample=(arr,fn)=>arr.slice(0,60).map(fn).join('');
+  const box=$('#impPreview');
+  box.innerHTML=`
+    <div class="stat-grid" style="margin:18px 0 6px">
+      <div class="stat"><div class="n">${fNovos.length}</div><div class="l">Funcionários novos</div></div>
+      <div class="stat"><div class="n">${eNovos.length}</div><div class="l">EPIs novos</div></div>
+      <div class="stat ${dupF+dupE?'alert':''}"><div class="n">${dupF+dupE}</div><div class="l">Já existentes (ignorados)</div></div>
+    </div>
+    <p class="muted" style="font-size:13px">Funcionários: <b>${fA}</b> Agás · <b>${fE}</b> Eugas &nbsp;|&nbsp; EPIs: <b>${eA}</b> Agás · <b>${eE}</b> Eugas</p>
+    <div class="alert-cols" style="margin-top:8px">
+      <div class="card alert-card"><h3><span class="dot b"></span>Funcionários a importar (${fNovos.length})</h3>
+        <ul class="alist">${fNovos.length?sample(fNovos,f=>`<li><div><div class="who">${esc(f.nome)}</div><div class="meta">${esc(f.funcao||'—')}</div></div><span class="tag ${f.empresa==='agas'?'b':'w'}">${f.empresa==='agas'?'Agás':'Eugas'}</span></li>`):'<div class="empty">Nada novo</div>'}</ul></div>
+      <div class="card alert-card"><h3><span class="dot b"></span>EPIs a importar (${eNovos.length})</h3>
+        <ul class="alist">${eNovos.length?sample(eNovos,e=>`<li><div><div class="who">${esc(e.descricao)}</div><div class="meta">CA ${esc(e.ca||'—')} · saldo ${e.estoque}</div></div><span class="tag ${e.empresa==='agas'?'b':'w'}">${e.empresa==='agas'?'Agás':'Eugas'}</span></li>`):'<div class="empty">Nada novo</div>'}</ul></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px">
+      <button class="btn" id="btnConfirmImport" onclick="confirmarImport()" ${fNovos.length+eNovos.length?'':'disabled'}>Importar ${fNovos.length+eNovos.length} registros</button>
+    </div>`;
+}
+
+async function confirmarImport(){
+  if(!CONFIGURED){ toast('Firebase não configurado','err'); return; }
+  const {funcs,epis}=IMPORT_STAGED;
+  const fNovos=funcs.filter(f=>!f._dup), eNovos=epis.filter(e=>!e._dup);
+  const btn=$('#btnConfirmImport'); btn.disabled=true; btn.textContent='Importando...';
+  try{
+    let batch=db.batch(), n=0, total=0;
+    const commitIf=async()=>{ if(n>=400){ await batch.commit(); batch=db.batch(); n=0; } };
+    for(const f of fNovos){ const {_dup,...rec}=f; rec.criadoEm=FV().serverTimestamp(); batch.set(db.collection('funcionarios').doc(),rec); n++; total++; await commitIf(); }
+    for(const e of eNovos){ const {_dup,...rec}=e; rec.criadoEm=FV().serverTimestamp(); batch.set(db.collection('epis').doc(),rec); n++; total++; await commitIf(); }
+    if(n>0) await batch.commit();
+    toast(`${total} registros importados`,'ok');
+    IMPORT_STAGED=null; $('#impFile').value=''; $('#impPreview').innerHTML='';
+    await loadAll(); go('funcionarios');
+  }catch(err){ console.error(err); toast('Erro ao importar — verifique as regras do Firestore','err'); btn.disabled=false; btn.textContent='Tentar novamente'; }
+}
+
+/* =========================================================================
+   12) BOOT
+   ========================================================================= */
+setCompany('agas');
+loadAll();
+</script>
+</body>
+</html>
