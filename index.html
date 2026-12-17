@@ -144,6 +144,9 @@
   .auth-card p{color:var(--muted);font-size:13px;margin:0 0 18px}
   .auth-card .btn{width:100%;justify-content:center;margin-top:4px}
   .auth-card .link{background:none;border:0;color:var(--brand);font-size:13px;font-weight:600;margin-top:12px;padding:0}
+  .lgpd{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:12px;color:var(--muted)}
+  .lgpd summary{cursor:pointer;font-weight:600;color:var(--brand-dark)}
+  .lgpd p{margin:8px 0 0;line-height:1.45}
   .auth-msg{font-size:13px;color:var(--danger);min-height:18px;margin-top:8px}
   .user-chip{display:flex;align-items:center;gap:10px;font-size:12.5px;margin-left:12px}
   .user-chip .nm{font-weight:700;line-height:1.1}
@@ -194,7 +197,7 @@
     <button data-tab="meus" data-roles="funcionario" onclick="go('meus')">Meus EPIs</button>
     <button data-tab="empresas" data-roles="admin" onclick="go('empresas')">Empresas</button>
     <button data-tab="usuarios" data-roles="admin" onclick="go('usuarios')">Usuários</button>
-    <button data-tab="importar" data-roles="admin" onclick="go('importar')">Importar</button>
+    <button data-tab="importar" data-roles="admin" onclick="go('importar')">Importar e backup</button>
   </div>
 </nav>
 
@@ -327,6 +330,13 @@
       </div>
       <div id="impPreview"></div>
     </div>
+
+    <div class="page-head" style="margin-top:28px"><div><h2>Backup</h2><p>Cópia de segurança de todos os dados — guarde o arquivo em local seguro (contém dados pessoais)</p></div></div>
+    <div class="card pad">
+      <p class="muted" style="margin-top:0;font-size:13.5px">Baixa dois arquivos: um <b>.json</b> completo (empresas, usuários, funcionários, EPIs, fichas com assinaturas e histórico de estoque), que serve para restaurar o sistema, e uma <b>planilha .xlsx</b> para consulta. Recomendado: uma vez por mês.</p>
+      <p style="font-size:13.5px;margin:0 0 14px">Último backup neste computador: <b id="ultimoBackup">—</b></p>
+      <button class="btn" id="btnBackup" onclick="exportarBackup()">Exportar backup</button>
+    </div>
   </section>
 </main>
 
@@ -343,6 +353,14 @@
     <button class="btn" id="btnEntrar" onclick="entrar()">Entrar</button>
     <button class="link" onclick="esqueciSenha()">Esqueci minha senha</button>
     <div class="auth-msg" id="lgMsg"></div>
+    <details class="lgpd">
+      <summary>Aviso de privacidade (LGPD)</summary>
+      <p><b>Quais dados:</b> nome, CPF, matrícula, função, EPIs recebidos e assinatura nas fichas de entrega; e-mail de acesso dos usuários.</p>
+      <p><b>Para quê:</b> registrar a entrega de EPI, obrigação da empresa pela NR-6 (LGPD, art. 7º, II — cumprimento de obrigação legal).</p>
+      <p><b>Quem acessa:</b> apenas pessoas autorizadas, conforme o perfil de cada uma. O funcionário vê somente as próprias fichas.</p>
+      <p><b>Responsáveis:</b> a empresa empregadora é a controladora dos dados; a UpSyst Sistemas Inteligentes fornece o sistema como operadora. Dados guardados no Google Firebase.</p>
+      <p><b>Seus direitos:</b> consultar, corrigir e pedir informações sobre seus dados com o RH da sua empresa.</p>
+    </details>
   </div>
   <div class="auth-card hidden" id="noAccessCard">
     <h2>Acesso não liberado</h2>
@@ -390,6 +408,7 @@ const SUPER_ADMIN_EMAIL = "salomeassisadm@gmail.com";
 
 const PERFIS = {admin:'Administrador', almoxarife:'Almoxarife', consulta:'Consulta', funcionario:'Funcionário'};
 
+const AVISO_LGPD_PDF = "Proteção de dados (LGPD): os dados desta ficha são tratados pela empresa para cumprir a obrigação legal de registrar a entrega de EPI (NR-6; LGPD, art. 7º, II), guardados pelo prazo legal e acessados apenas por pessoas autorizadas.";
 const DECLARACAO ="Declaro ter recebido gratuitamente os EPIs acima discriminados, em perfeitas condições de uso, e treinamento quanto ao uso correto, higienização, guarda e conservação. Comprometo-me a utilizá-los durante toda a jornada de trabalho e a comunicar qualquer alteração que os torne impróprios para uso, conforme a NR-6 e o art. 158 da CLT. Responsabilizo-me pela devolução dos equipamentos em caso de desligamento.";
 
 /* =========================================================================
@@ -411,6 +430,8 @@ const isAdmin=()=> ME && ME.perfil==='admin';
 const canWrite=()=> ME && (ME.perfil==='admin'||ME.perfil==='almoxarife');
 const isStaff=()=> ME && ME.perfil!=='funcionario';
 const quem=()=> ({criadoPor:ME?ME.uid:'', criadoPorNome:ME?(ME.nome||ME.email):''});
+// CPF completo só para o administrador; demais perfis veem ***.456.789-** (o PDF da ficha mantém o CPF completo)
+const cpfTela=c=>{ const d=String(c||'').replace(/\D/g,''); if(!d) return '—'; if(isAdmin()) return d.length===11?d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4'):c; return d.length===11?`***.${d.slice(3,6)}.${d.slice(6,9)}-**`:'***'; };
 const ativa=g=> !g.status || g.status==='ativa';
 
 /* helpers */
@@ -532,6 +553,7 @@ async function loadAll(){
     }
     setCompany(ME.perfil==='funcionario' ? (ME.empresa||COMPANY) : COMPANY);
     if(isAdmin() && !Object.keys(COMPANIES).length){ go('empresas'); toast('Cadastre a primeira empresa para começar','ok'); }
+    else if(!loadAll._lembrou){ loadAll._lembrou=true; lembrarBackup(); }
   }catch(err){ console.error(err); toast('Erro ao carregar dados — verifique as regras do Firestore','err'); }
 }
 
@@ -540,7 +562,7 @@ const byCompany=arr=>arr.filter(x=>x.empresa===COMPANY);
 function renderAll(){
   if(ME && ME.perfil==='funcionario'){ renderMeus(); return; }
   renderPainel(); renderFuncs(); renderEpis(); renderFichas();
-  if(isAdmin()){ renderUsuarios(); renderEmpresas(); }
+  if(isAdmin()){ renderUsuarios(); renderEmpresas(); mostrarUltimoBackup(); }
 }
 
 /* =========================================================================
@@ -606,7 +628,7 @@ function renderFuncs(){
   const b=$('#funcsBody'); b.innerHTML='';
   if(!list.length){ b.innerHTML=`<tr><td colspan="6"><div class="empty">Nenhum funcionário cadastrado para ${esc(coNome(COMPANY))}.</div></td></tr>`; return; }
   list.forEach(f=>{
-    const tr=el('tr',null,`<td class="b">${esc(f.nome)}</td><td>${esc(f.funcao||'—')}</td><td class="nowrap">${esc(f.cpf||'—')}</td><td>${esc(f.matricula||'—')}</td>
+    const tr=el('tr',null,`<td class="b">${esc(f.nome)}</td><td>${esc(f.funcao||'—')}</td><td class="nowrap">${esc(cpfTela(f.cpf))}</td><td>${esc(f.matricula||'—')}</td>
       <td><span class="pill ${f.ativo===false?'off':'on'}">${f.ativo===false?'Inativo':'Ativo'}</span></td>
       <td class="right"><div class="row-actions" style="justify-content:flex-end">
         <button class="btn ghost sm only-admin" onclick="openFunc('${f.id}')">Editar</button>
@@ -949,11 +971,12 @@ function renderEmpresas(){
 function openEmpresa(id){
   const c=id?COMPANIES[id]:{cor:COR_PADRAO};
   modal(`${id?'Editar':'Nova'} empresa`,`
+    <div class="field"><label>CNPJ — digite e clique em Buscar para preencher os dados da Receita</label>
+      <div style="display:flex;gap:8px"><input id="c_cnpj" value="${esc(c.cnpj||'')}" placeholder="00.000.000/0001-00" oninput="this.value=fmtCNPJ(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();buscarCNPJ();}">
+      <button type="button" class="btn ghost" id="btnBuscaCnpj" onclick="buscarCNPJ()">Buscar</button></div>
+      <div class="stockhint" id="cnpjMsg"></div></div>
     <div class="field"><label>Razão social *</label><input id="c_nome" value="${esc(c.nome||'')}" placeholder="Ex.: Empresa Exemplo Ltda"></div>
-    <div class="grid2">
-      <div class="field"><label>Nome curto * (aparece no seletor)</label><input id="c_curto" value="${esc(c.nomeCurto||'')}" placeholder="Ex.: Exemplo" ${id?'':''}></div>
-      <div class="field"><label>CNPJ</label><input id="c_cnpj" value="${esc(c.cnpj||'')}" placeholder="00.000.000/0001-00"></div>
-    </div>
+    <div class="field"><label>Nome curto * (aparece no seletor)</label><input id="c_curto" value="${esc(c.nomeCurto||'')}" placeholder="Ex.: Exemplo"></div>
     <div class="field"><label>Endereço completo</label><input id="c_end" value="${esc(c.endereco||'')}" placeholder="Rua, nº — Bairro, Cidade/UF — CEP"></div>
     <div class="grid2">
       <div class="field"><label>Telefone</label><input id="c_tel" value="${esc(c.telefone||'')}"></div>
@@ -978,6 +1001,44 @@ function openEmpresa(id){
       if(!COMPANY) COMPANY=novoId;
       await loadAll(); toast('Empresa salva','ok'); return true;
     });
+}
+
+/* CNPJ: máscara, validação e busca dos dados públicos (BrasilAPI) */
+const soDig=t=>String(t||'').replace(/\D/g,'');
+function fmtCNPJ(v){ const d=soDig(v).slice(0,14);
+  return d.replace(/^(\d{2})(\d)/,'$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d)/,'.$1/$2').replace(/(\d{4})(\d)/,'$1-$2'); }
+function cnpjValido(v){ const d=soDig(v); if(d.length!==14||/^(\d)\1+$/.test(d)) return false;
+  const dv=n=>{ let s=0,p=n-7; for(let i=0;i<n;i++){ s+=Number(d[i])*p--; if(p<2)p=9; } const r=s%11; return r<2?0:11-r; };
+  return dv(12)===Number(d[12]) && dv(13)===Number(d[13]); }
+const titulo=t=>String(t||'').toLowerCase().replace(/(^|[\s\/(-])([a-zà-ü])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E)\b/g,w=>w.toLowerCase());
+async function buscarCNPJ(){
+  const msg=$('#cnpjMsg'), btn=$('#btnBuscaCnpj'), d=soDig($('#c_cnpj').value);
+  msg.style.color='';
+  if(!cnpjValido(d)){ msg.style.color='var(--danger)'; msg.textContent='CNPJ inválido. Confira os 14 números.'; return; }
+  btn.disabled=true; btn.textContent='Buscando...'; msg.textContent='';
+  try{
+    const r=await fetch('https://brasilapi.com.br/api/cnpj/v1/'+d);
+    if(r.status===404) throw new Error('NAO_ENCONTRADO');
+    if(!r.ok) throw new Error('HTTP');
+    const j=await r.json();
+    const rua=[j.descricao_tipo_de_logradouro, j.logradouro].filter(Boolean).join(' ');
+    const linha1=[rua, j.numero].filter(Boolean).join(', ') + (j.complemento?` (${j.complemento})`:'');
+    const cep=soDig(j.cep).replace(/^(\d{5})(\d{3})$/,'$1-$2');
+    const endereco=[titulo(linha1), titulo(j.bairro), `${titulo(j.municipio)}/${j.uf||''}`, cep?'CEP '+cep:''].filter(x=>x&&x!=='/').join(' — ');
+    const tel=soDig(j.ddd_telefone_1); const telFmt=tel.length>=10?`(${tel.slice(0,2)}) ${tel.slice(2,-4)}-${tel.slice(-4)}`:'';
+    $('#c_cnpj').value=fmtCNPJ(d);
+    $('#c_nome').value=titulo(j.razao_social||'');
+    if(!$('#c_curto').value) $('#c_curto').value=titulo(j.nome_fantasia||'') || titulo((j.razao_social||'').split(' ')[0]);
+    $('#c_end').value=endereco;
+    if(telFmt && !$('#c_tel').value) $('#c_tel').value=telFmt;
+    if(j.email && !$('#c_email').value) $('#c_email').value=String(j.email).toLowerCase();
+    const sit=j.descricao_situacao_cadastral||'';
+    if(sit && sit.toUpperCase()!=='ATIVA'){ msg.style.color='var(--warn)'; msg.textContent=`Dados preenchidos. Atenção: situação cadastral ${sit}.`; }
+    else { msg.style.color='var(--ok)'; msg.textContent='Dados preenchidos pela Receita Federal. Confira e ajuste o nome curto se quiser.'; }
+  }catch(e){
+    console.error(e); msg.style.color='var(--danger)';
+    msg.textContent = e.message==='NAO_ENCONTRADO' ? 'CNPJ não encontrado na Receita.' : 'Não consegui consultar agora. Preencha os dados à mão ou tente de novo.';
+  }finally{ btn.disabled=false; btn.textContent='Buscar'; }
 }
 
 function renderUsuarios(){
@@ -1009,7 +1070,7 @@ function openUsuario(id){
     <div class="grid2">
       <div class="field"><label>E-mail (login) *</label><input type="email" id="u_email" value="${esc(u.email||'')}" ${id?'disabled':''}></div>
       ${id?`<div class="field"><label>Situação</label><select id="u_ativo"><option value="true" ${u.ativo!==false?'selected':''}>Ativo</option><option value="false" ${u.ativo===false?'selected':''}>Inativo</option></select></div>`
-          :`<div class="field"><label>Senha inicial * (mín. 6)</label><input type="text" id="u_senha" placeholder="A pessoa pode trocar depois"></div>`}
+          :`<div class="field"><label>Senha inicial * (mín. 8, com letra e número)</label><input type="text" id="u_senha" placeholder="A pessoa pode trocar depois"></div>`}
     </div>
     <div class="grid2">
       <div class="field"><label>Perfil</label><select id="u_perfil">${pOpts}</select></div>
@@ -1028,7 +1089,7 @@ function openUsuario(id){
         await db.collection('usuarios').doc(id).update(dados);
       }else{
         const email=$('#u_email').value.trim(), senha=$('#u_senha').value;
-        if(!email||senha.length<6){toast('Informe e-mail e senha com pelo menos 6 caracteres','err');return false;}
+        if(!email||senha.length<8||!/[a-zA-Z]/.test(senha)||!/\d/.test(senha)){toast('A senha precisa ter pelo menos 8 caracteres, com letras e números','err');return false;}
         // Cria o login numa instância separada para não desconectar o administrador
         const sec=firebase.apps.find(a=>a.name==='criarUsuario')||firebase.initializeApp(firebaseConfig,'criarUsuario');
         let cred;
@@ -1130,6 +1191,8 @@ async function gerarPDF(g){
   }else{
     doc.setFont('helvetica','normal'); doc.text('Ficha registrada antes do código de integridade.',M,y);
   }
+  doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setTextColor(110,122,138);
+  doc.text(doc.splitTextToSize(AVISO_LGPD_PDF,W-2*M),M,y+(g.hash?34:13));
 
   // carimbo de estorno
   if(g.status==='estornada'){
@@ -1203,6 +1266,62 @@ function findHeaderRow(rows, keyword){
 function colMap(headerRow){ const m={}; headerRow.forEach((h,i)=>{ m[normHeader(h)]=i; }); return m; }
 function pick(row,m,keys){ for(const k of keys){ const i=m[normHeader(k)]; if(i!=null && row[i]!=null && row[i]!=='') return row[i]; } return ''; }
 const isExemplo=s=> /exemplo/i.test(String(s||''));
+
+/* Backup completo (somente administrador) */
+const BK_KEY='controleEpi.ultimoBackup';
+const lerUltimoBackup=()=>{ try{ return localStorage.getItem(BK_KEY)||''; }catch(e){ return ''; } };
+function mostrarUltimoBackup(){
+  const v=lerUltimoBackup(), el2=$('#ultimoBackup'); if(!el2) return;
+  if(!v){ el2.textContent='nenhum ainda'; return; }
+  const dias=daysBetween(v.slice(0,10),todayISO());
+  el2.textContent=`${fmtBR(v)} (${dias===0?'hoje':dias===1?'há 1 dia':'há '+dias+' dias'})`;
+}
+function lembrarBackup(){
+  if(!isAdmin()) return;
+  const v=lerUltimoBackup(); const dias=v?daysBetween(v.slice(0,10),todayISO()):999;
+  if(dias>30 && (DATA.entregas.length||DATA.funcionarios.length)) setTimeout(()=>toast(v?`Último backup há ${dias} dias — faça um novo em "Importar e backup"`:'Ainda não há backup — faça um em "Importar e backup"','err'),1200);
+}
+const serial=v=>{
+  if(v && typeof v.toDate==='function') return v.toDate().toISOString();
+  if(Array.isArray(v)) return v.map(serial);
+  if(v && typeof v==='object'){ const o={}; for(const k in v) o[k]=serial(v[k]); return o; }
+  return v;
+};
+async function exportarBackup(){
+  if(!isAdmin()){ toast('Somente o administrador','err'); return; }
+  const btn=$('#btnBackup'); btn.disabled=true; btn.textContent='Gerando backup...';
+  try{
+    const cols=['empresas','usuarios','funcionarios','epis','entregas','movimentacoes'];
+    const dados={};
+    for(const c of cols){ const snap=await db.collection(c).get(); dados[c]=snap.docs.map(d=>({id:d.id,...serial(d.data())})); }
+    const agora=new Date(), z=n=>String(n).padStart(2,'0');
+    const stamp=`${agora.getFullYear()}${z(agora.getMonth()+1)}${z(agora.getDate())}-${z(agora.getHours())}${z(agora.getMinutes())}`;
+    const meta={sistema:'Controle de EPI — UpSyst Sistemas Inteligentes',projeto:firebaseConfig.projectId,geradoEm:agora.toISOString(),geradoPor:ME.email,
+      totais:Object.fromEntries(cols.map(c=>[c,dados[c].length]))};
+    // 1) JSON completo
+    const blob=new Blob([JSON.stringify({meta,dados},null,1)],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`backup-controle-epi-${stamp}.json`; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    // 2) Planilha de consulta (sem as imagens de assinatura)
+    if(window.XLSX){
+      const wb=XLSX.utils.book_new();
+      const add=(nome,linhas)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(linhas.length?linhas:[{'(vazio)':''}]),nome);
+      add('Empresas',dados.empresas.map(c=>({Codigo:c.id,'Razão social':c.nome,'Nome curto':c.nomeCurto,CNPJ:c.cnpj,Endereço:c.endereco,Telefone:c.telefone,'E-mail':c.email})));
+      add('Funcionarios',dados.funcionarios.map(f=>({Empresa:coNome(f.empresa),Nome:f.nome,Função:f.funcao,Matrícula:f.matricula,CPF:f.cpf,Ativo:f.ativo===false?'N':'S'})));
+      add('EPIs',dados.epis.map(e=>({Empresa:coNome(e.empresa),Descrição:e.descricao,CA:e.ca,'Validade CA':fmtBR(e.caValidade),'Vida útil (dias)':e.vidaUtilDias,Unidade:e.unidade,Estoque:e.estoque,'Estoque mínimo':e.estoqueMinimo})));
+      const fichas=[]; dados.entregas.forEach(g=>(g.itens||[]).forEach(i=>fichas.push({Data:fmtBR(g.data),Empresa:coNome(g.empresa),Funcionário:g.funcionarioNome,CPF:g.cpf,EPI:i.descricao,CA:i.ca,Qtd:i.quantidade,Motivo:i.motivo,
+        Status:g.status||'ativa','Motivo estorno':g.motivoEstorno||'','Registrado por':g.criadoPorNome||'','Código de integridade':g.hash||''})));
+      add('Fichas',fichas);
+      add('Movimentacoes',dados.movimentacoes.map(m=>({Data:fmtBR(m.data),Empresa:coNome(m.empresa),Tipo:m.tipo,EPI:m.descricao,Quantidade:m.quantidade,Motivo:m.motivo||m.obs||'',Por:m.criadoPorNome||''})));
+      add('Usuarios',dados.usuarios.map(u=>({Nome:u.nome,'E-mail':u.email,Perfil:PERFIS[u.perfil]||u.perfil,Ativo:u.ativo===false?'N':'S'})));
+      setTimeout(()=>XLSX.writeFile(wb,`backup-controle-epi-${stamp}.xlsx`),600);
+    }
+    try{ localStorage.setItem(BK_KEY,agora.toISOString()); }catch(e){}
+    mostrarUltimoBackup();
+    toast('Backup gerado — confira os arquivos baixados','ok');
+  }catch(err){ console.error(err); toast('Erro ao gerar o backup','err'); }
+  finally{ btn.disabled=false; btn.textContent='Exportar backup'; }
+}
 
 async function lerPlanilha(input){
   const file=input.files[0]; if(!file) return;
