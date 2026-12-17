@@ -140,6 +140,25 @@
   @keyframes sp{to{transform:rotate(360deg)}}
   .muted{color:var(--muted)} .right{text-align:right} .center{text-align:center} .nowrap{white-space:nowrap}
   .b{font-weight:700}
+
+  /* Login / usuário (fase 1) */
+  .auth-screen{position:fixed;inset:0;background:linear-gradient(160deg,var(--agas-dark),var(--agas));display:grid;place-items:center;z-index:100;padding:16px}
+  .auth-card{background:#fff;border-radius:16px;padding:28px 26px;width:100%;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .auth-card h2{font-size:20px;margin-bottom:4px}
+  .auth-card p{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .auth-card .btn{width:100%;justify-content:center;margin-top:4px}
+  .auth-card .link{background:none;border:0;color:var(--brand);font-size:13px;font-weight:600;margin-top:12px;padding:0}
+  .auth-msg{font-size:13px;color:var(--danger);min-height:18px;margin-top:8px}
+  .user-chip{display:flex;align-items:center;gap:10px;font-size:12.5px;margin-left:12px}
+  .user-chip .nm{font-weight:700;line-height:1.1}
+  .user-chip .pf{opacity:.75;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  .user-chip button{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600}
+  body:not(.r-admin) .only-admin{display:none!important}
+  body:not(.r-admin):not(.r-almoxarife) .only-write{display:none!important}
+  body.r-funcionario .co-switch{display:none}
+  body.r-funcionario .user-chip{margin-left:auto}
+  .pill.est{background:var(--red-l);color:var(--danger)}
+  .hash{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--muted);word-break:break-all}
 </style>
 </head>
 <body>
@@ -157,18 +176,24 @@
       <button id="btnAgas" class="active" onclick="setCompany('agas')">Agás</button>
       <button id="btnEugas" onclick="setCompany('eugas')">Eugas</button>
     </div>
+    <div class="user-chip" id="userChip">
+      <div><div class="nm" id="userNome"></div><div class="pf" id="userPerfil"></div></div>
+      <button onclick="sair()">Sair</button>
+    </div>
   </div>
   <div class="accent"></div>
 </header>
 
 <nav class="tabs">
   <div class="tabs-inner" id="tabs">
-    <button class="active" data-tab="painel" onclick="go('painel')">Painel</button>
-    <button data-tab="entrega" onclick="go('entrega')">Nova entrega</button>
-    <button data-tab="fichas" onclick="go('fichas')">Fichas &amp; histórico</button>
-    <button data-tab="epis" onclick="go('epis')">EPIs &amp; estoque</button>
-    <button data-tab="funcionarios" onclick="go('funcionarios')">Funcionários</button>
-    <button data-tab="importar" onclick="go('importar')">Importar</button>
+    <button class="active" data-tab="painel" data-roles="admin almoxarife consulta" onclick="go('painel')">Painel</button>
+    <button data-tab="entrega" data-roles="admin almoxarife" onclick="go('entrega')">Nova entrega</button>
+    <button data-tab="fichas" data-roles="admin almoxarife consulta" onclick="go('fichas')">Fichas &amp; histórico</button>
+    <button data-tab="epis" data-roles="admin almoxarife consulta" onclick="go('epis')">EPIs &amp; estoque</button>
+    <button data-tab="funcionarios" data-roles="admin almoxarife consulta" onclick="go('funcionarios')">Funcionários</button>
+    <button data-tab="meus" data-roles="funcionario" onclick="go('meus')">Meus EPIs</button>
+    <button data-tab="usuarios" data-roles="admin" onclick="go('usuarios')">Usuários</button>
+    <button data-tab="importar" data-roles="admin" onclick="go('importar')">Importar</button>
   </div>
 </nav>
 
@@ -225,7 +250,7 @@
     <div class="searchbar">
       <input type="search" id="fFichaBusca" placeholder="Buscar por funcionário..." oninput="renderFichas()">
       <select id="fFichaStatus" onchange="renderFichas()">
-        <option value="">Todas</option><option value="ativa">Em uso</option><option value="devolvida">Devolvidas</option>
+        <option value="">Todas</option><option value="ativa">Em uso</option><option value="devolvida">Devolvidas</option><option value="estornada">Estornadas</option>
       </select>
     </div>
     <div class="table-wrap"><table>
@@ -237,7 +262,7 @@
   <!-- EPIS -->
   <section id="page-epis" class="hidden">
     <div class="page-head"><div><h2>EPIs &amp; estoque</h2><p>Catálogo com CA, validade e saldo</p></div>
-      <div style="display:flex;gap:8px"><button class="btn ghost" onclick="openEntrada()">Entrada de estoque</button><button class="btn" onclick="openEpi()">+ Novo EPI</button></div>
+      <div style="display:flex;gap:8px" class="only-write"><button class="btn ghost" onclick="openEntrada()">Entrada de estoque</button><button class="btn" onclick="openEpi()">+ Novo EPI</button></div>
     </div>
     <div class="searchbar"><input type="search" id="fEpiBusca" placeholder="Buscar EPI ou CA..." oninput="renderEpis()"></div>
     <div class="table-wrap"><table>
@@ -249,12 +274,35 @@
   <!-- FUNCIONARIOS -->
   <section id="page-funcionarios" class="hidden">
     <div class="page-head"><div><h2>Funcionários</h2><p id="funcSub">Cadastro por empresa</p></div>
-      <button class="btn" onclick="openFunc()">+ Novo funcionário</button></div>
+      <button class="btn only-admin" onclick="openFunc()">+ Novo funcionário</button></div>
     <div class="searchbar"><input type="search" id="fFuncBusca" placeholder="Buscar por nome ou função..." oninput="renderFuncs()"></div>
     <div class="table-wrap"><table>
       <thead><tr><th>Nome</th><th>Função</th><th>CPF</th><th>Matrícula</th><th>Status</th><th class="right">Ações</th></tr></thead>
       <tbody id="funcsBody"></tbody>
     </table></div>
+  </section>
+
+  <!-- MEUS EPIS (perfil Funcionário) -->
+  <section id="page-meus" class="hidden">
+    <div class="page-head"><div><h2>Meus EPIs</h2><p id="meusSub">EPIs entregues a você e fichas assinadas</p></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Data</th><th>Itens</th><th>Status</th><th class="right">Ficha</th></tr></thead>
+      <tbody id="meusBody"></tbody>
+    </table></div>
+  </section>
+
+  <!-- USUÁRIOS (perfil Administrador) -->
+  <section id="page-usuarios" class="hidden">
+    <div class="page-head"><div><h2>Usuários e acessos</h2><p>Quem entra no sistema e o que cada um pode fazer</p></div>
+      <button class="btn" onclick="openUsuario()">+ Novo usuário</button></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Vínculo</th><th>Status</th><th class="right">Ações</th></tr></thead>
+      <tbody id="usuariosBody"></tbody>
+    </table></div>
+    <div class="card pad" style="margin-top:16px;font-size:13px;color:#33465e">
+      <b>Perfis:</b> <b>Administrador</b> — tudo, inclusive usuários e estornos · <b>Almoxarife</b> — entregas, devoluções e estoque ·
+      <b>Consulta</b> — só leitura e PDF · <b>Funcionário</b> — vê só os próprios EPIs e fichas.
+    </div>
   </section>
 
   <!-- IMPORTAR -->
@@ -274,8 +322,28 @@
 <div id="modalRoot"></div>
 <div id="toast" class="toast"></div>
 
+<!-- LOGIN -->
+<div id="authScreen" class="auth-screen">
+  <div class="auth-card" id="loginCard">
+    <h2>Controle de EPI</h2>
+    <p>Agás Gases · Eugas — entre com seu e-mail e senha</p>
+    <div class="field"><label>E-mail</label><input type="email" id="lgEmail" autocomplete="username"></div>
+    <div class="field"><label>Senha</label><input type="password" id="lgSenha" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrar()"></div>
+    <button class="btn" id="btnEntrar" onclick="entrar()">Entrar</button>
+    <button class="link" onclick="esqueciSenha()">Esqueci minha senha</button>
+    <div class="auth-msg" id="lgMsg"></div>
+  </div>
+  <div class="auth-card hidden" id="noAccessCard">
+    <h2>Acesso não liberado</h2>
+    <p id="noAccessTxt">Seu login existe, mas ainda não tem um perfil no Controle de EPI. Peça ao RH para liberar o acesso.</p>
+    <button class="btn ghost" onclick="sair()">Sair</button>
+  </div>
+  <div class="auth-card hidden" id="loadingCard"><div class="loading"><div class="spin"></div>Verificando acesso...</div></div>
+</div>
+
 <!-- ===================== LIBS ===================== -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -321,22 +389,33 @@ const COMPANIES = {
   }
 };
 
-const DECLARACAO = "Declaro ter recebido gratuitamente os EPIs acima discriminados, em perfeitas condições de uso, e treinamento quanto ao uso correto, higienização, guarda e conservação. Comprometo-me a utilizá-los durante toda a jornada de trabalho e a comunicar qualquer alteração que os torne impróprios para uso, conforme a NR-6 e o art. 158 da CLT. Responsabilizo-me pela devolução dos equipamentos em caso de desligamento.";
+// E-mail do administrador principal. Ele sempre tem acesso total (mesmo e-mail em firestore.rules).
+const SUPER_ADMIN_EMAIL = "salomeassisadm@gmail.com";
+
+const PERFIS = {admin:'Administrador', almoxarife:'Almoxarife', consulta:'Consulta', funcionario:'Funcionário'};
+
+const DECLARACAO ="Declaro ter recebido gratuitamente os EPIs acima discriminados, em perfeitas condições de uso, e treinamento quanto ao uso correto, higienização, guarda e conservação. Comprometo-me a utilizá-los durante toda a jornada de trabalho e a comunicar qualquer alteração que os torne impróprios para uso, conforme a NR-6 e o art. 158 da CLT. Responsabilizo-me pela devolução dos equipamentos em caso de desligamento.";
 
 /* =========================================================================
    2) INICIALIZAÇÃO
    ========================================================================= */
-let db=null, CONFIGURED=false;
+let db=null, auth=null, CONFIGURED=false;
 try{
   if(firebaseConfig.projectId && firebaseConfig.projectId!=="SEU_PROJETO"){
     firebase.initializeApp(firebaseConfig);
-    db=firebase.firestore(); CONFIGURED=true;
+    db=firebase.firestore(); auth=firebase.auth(); CONFIGURED=true;
   }
 }catch(e){ console.error(e); }
 
 let COMPANY='agas';
-let DATA={funcionarios:[],epis:[],entregas:[]};
+let DATA={funcionarios:[],epis:[],entregas:[],usuarios:[]};
+let ME=null; // {uid,email,nome,perfil,funcionarioId,empresa}
 const FV=()=> firebase.firestore.FieldValue;
+const isAdmin=()=> ME && ME.perfil==='admin';
+const canWrite=()=> ME && (ME.perfil==='admin'||ME.perfil==='almoxarife');
+const isStaff=()=> ME && ME.perfil!=='funcionario';
+const quem=()=> ({criadoPor:ME?ME.uid:'', criadoPorNome:ME?(ME.nome||ME.email):''});
+const ativa=g=> !g.status || g.status==='ativa';
 
 /* helpers */
 const $=s=>document.querySelector(s);
@@ -362,7 +441,9 @@ function setCompany(c){
   renderAll();
 }
 
+const tabAllowed=tab=>{ const b=document.querySelector(`#tabs button[data-tab="${tab}"]`); return !!(b && ME && b.dataset.roles.split(' ').includes(ME.perfil)); };
 function go(tab){
+  if(!tabAllowed(tab)) return;
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   document.querySelectorAll('main > section').forEach(s=>s.classList.add('hidden'));
   $('#page-'+tab).classList.remove('hidden');
@@ -370,26 +451,95 @@ function go(tab){
 }
 
 /* =========================================================================
+   2b) LOGIN E PERFIS
+   ========================================================================= */
+async function entrar(){
+  const email=$('#lgEmail').value.trim(), senha=$('#lgSenha').value;
+  if(!email||!senha){ $('#lgMsg').textContent='Informe e-mail e senha.'; return; }
+  const btn=$('#btnEntrar'); btn.disabled=true; $('#lgMsg').textContent='';
+  try{ await auth.signInWithEmailAndPassword(email,senha); }
+  catch(e){ console.error(e); $('#lgMsg').textContent='E-mail ou senha incorretos.'; }
+  finally{ btn.disabled=false; }
+}
+async function esqueciSenha(){
+  const email=$('#lgEmail').value.trim();
+  if(!email){ $('#lgMsg').textContent='Digite seu e-mail acima e clique de novo.'; return; }
+  try{ await auth.sendPasswordResetEmail(email); $('#lgMsg').style.color='var(--ok)'; $('#lgMsg').textContent='Enviamos um link de redefinição para o seu e-mail.'; }
+  catch(e){ console.error(e); $('#lgMsg').style.color=''; $('#lgMsg').textContent='Não consegui enviar o link. Confira o e-mail.'; }
+}
+function sair(){ if(auth) auth.signOut(); }
+
+function showAuth(card){
+  $('#authScreen').classList.remove('hidden');
+  ['loginCard','noAccessCard','loadingCard'].forEach(id=>$('#'+id).classList.toggle('hidden',id!==card));
+}
+
+async function onLogin(user){
+  showAuth('loadingCard');
+  try{
+    const ref=db.collection('usuarios').doc(user.uid);
+    let snap=await ref.get();
+    const isSuper=(user.email||'').toLowerCase()===SUPER_ADMIN_EMAIL.toLowerCase();
+    if(!snap.exists && isSuper){
+      await ref.set({nome:'Administrador',email:user.email,perfil:'admin',ativo:true,criadoEm:FV().serverTimestamp()});
+      snap=await ref.get();
+    }
+    const u=snap.exists?snap.data():null;
+    if(!u || u.ativo===false || !PERFIS[u.perfil]){
+      $('#noAccessTxt').textContent = u&&u.ativo===false
+        ? 'Seu acesso está desativado. Fale com o RH.'
+        : 'Seu login existe, mas ainda não tem um perfil no Controle de EPI. Peça ao RH para liberar o acesso.';
+      showAuth('noAccessCard'); return;
+    }
+    ME={uid:user.uid,email:user.email,...u, perfil: isSuper?'admin':u.perfil};
+    document.body.classList.remove('r-admin','r-almoxarife','r-consulta','r-funcionario');
+    document.body.classList.add('r-'+ME.perfil);
+    $('#userNome').textContent=ME.nome||ME.email;
+    $('#userPerfil').textContent=PERFIS[ME.perfil];
+    document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('hidden',!b.dataset.roles.split(' ').includes(ME.perfil)));
+    $('#authScreen').classList.add('hidden');
+    if(ME.perfil==='funcionario'){ setCompany(ME.empresa||'agas'); go('meus'); }
+    else { setCompany(COMPANY); go('painel'); }
+    await loadAll();
+  }catch(e){
+    console.error(e);
+    $('#noAccessTxt').textContent='Não consegui verificar seu acesso. Confira a internet e as regras do Firestore.';
+    showAuth('noAccessCard');
+  }
+}
+
+/* =========================================================================
    3) CARREGAMENTO DE DADOS
    ========================================================================= */
+const docs=s=>s.docs.map(d=>({id:d.id,...d.data()}));
 async function loadAll(){
   if(!CONFIGURED){ $('#setupBanner').classList.remove('hidden'); renderAll(); return; }
+  if(!ME) return;
   try{
-    const [f,e,g]=await Promise.all([
-      db.collection('funcionarios').get(),
-      db.collection('epis').get(),
-      db.collection('entregas').orderBy('data','desc').get()
-    ]);
-    DATA.funcionarios=f.docs.map(d=>({id:d.id,...d.data()}));
-    DATA.epis=e.docs.map(d=>({id:d.id,...d.data()}));
-    DATA.entregas=g.docs.map(d=>({id:d.id,...d.data()}));
+    if(ME.perfil==='funcionario'){
+      const g=await db.collection('entregas').where('funcionarioId','==',ME.funcionarioId||'-').get();
+      DATA.entregas=docs(g).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
+      DATA.funcionarios=[]; DATA.epis=[];
+    }else{
+      const [f,e,g]=await Promise.all([
+        db.collection('funcionarios').get(),
+        db.collection('epis').get(),
+        db.collection('entregas').orderBy('data','desc').get()
+      ]);
+      DATA.funcionarios=docs(f); DATA.epis=docs(e); DATA.entregas=docs(g);
+      if(isAdmin()) DATA.usuarios=docs(await db.collection('usuarios').get());
+    }
     renderAll();
   }catch(err){ console.error(err); toast('Erro ao carregar dados — verifique as regras do Firestore','err'); }
 }
 
 const byCompany=arr=>arr.filter(x=>x.empresa===COMPANY);
 
-function renderAll(){ renderPainel(); renderFuncs(); renderEpis(); renderFichas(); }
+function renderAll(){
+  if(ME && ME.perfil==='funcionario'){ renderMeus(); return; }
+  renderPainel(); renderFuncs(); renderEpis(); renderFichas();
+  if(isAdmin()) renderUsuarios();
+}
 
 /* =========================================================================
    4) PAINEL
@@ -403,7 +553,7 @@ function computeAlerts(){
   const caAlert=epis.filter(e=> e.caValidade && daysBetween(hoje,e.caValidade) <= 60);
   // Trocas vencidas: última entrega ativa de cada (func+epi) + vida útil < hoje
   const last={};
-  entregas.filter(g=>g.status!=='devolvida').forEach(g=>{
+  entregas.filter(ativa).forEach(g=>{
     (g.itens||[]).forEach(it=>{
       const k=g.funcionarioId+'|'+it.epiId;
       if(!last[k] || g.data>last[k].data) last[k]={data:g.data,func:g.funcionarioNome,epi:it.descricao,epiId:it.epiId,funcId:g.funcionarioId};
@@ -457,8 +607,8 @@ function renderFuncs(){
     const tr=el('tr',null,`<td class="b">${esc(f.nome)}</td><td>${esc(f.funcao||'—')}</td><td class="nowrap">${esc(f.cpf||'—')}</td><td>${esc(f.matricula||'—')}</td>
       <td><span class="pill ${f.ativo===false?'off':'on'}">${f.ativo===false?'Inativo':'Ativo'}</span></td>
       <td class="right"><div class="row-actions" style="justify-content:flex-end">
-        <button class="btn ghost sm" onclick="openFunc('${f.id}')">Editar</button>
-        <button class="btn danger sm" onclick="delDoc('funcionarios','${f.id}','${esc(f.nome)}')">Excluir</button></div></td>`);
+        <button class="btn ghost sm only-admin" onclick="openFunc('${f.id}')">Editar</button>
+        <button class="btn danger sm only-admin" onclick="delDoc('funcionarios','${f.id}','${esc(f.nome)}')">Excluir</button></div></td>`);
     b.appendChild(tr);
   });
 }
@@ -500,8 +650,8 @@ function renderEpis(){
       <td class="right ${low?'b':''}" style="${low?'color:var(--danger)':''}">${e.estoque||0} ${esc(e.unidade||'')}</td>
       <td class="right">${e.estoqueMinimo||0}</td>
       <td class="right"><div class="row-actions" style="justify-content:flex-end">
-        <button class="btn ghost sm" onclick="openEpi('${e.id}')">Editar</button>
-        <button class="btn danger sm" onclick="delDoc('epis','${e.id}','${esc(e.descricao)}')">Excluir</button></div></td>`);
+        <button class="btn ghost sm only-write" onclick="openEpi('${e.id}')">Editar</button>
+        <button class="btn danger sm only-admin" onclick="delDoc('epis','${e.id}','${esc(e.descricao)}')">Excluir</button></div></td>`);
     b.appendChild(tr);
   });
 }
@@ -518,12 +668,33 @@ function openEpi(id){
       <div class="field"><label>Unidade</label><input id="m_un" value="${esc(e.unidade||'un')}"></div>
       <div class="field"><label>Estoque mínimo</label><input type="number" id="m_min" value="${e.estoqueMinimo||0}"></div>
     </div>
-    <div class="field"><label>Estoque atual ${id?'(ajuste manual)':''}</label><input type="number" id="m_est" value="${e.estoque||0}">
-      <div class="stockhint">Para compras use “Entrada de estoque” — mantém o histórico. Aqui é ajuste direto.</div></div>`,
+    <div class="grid2">
+      <div class="field"><label>Estoque atual ${id?'(ajuste manual)':'(saldo inicial)'}</label><input type="number" id="m_est" value="${e.estoque||0}"></div>
+      <div class="field"><label>Motivo do ajuste ${id?'(obrigatório se mudar o saldo)':''}</label><input id="m_motivo" placeholder="Ex.: contagem física, perda"></div>
+    </div>
+    <div class="stockhint">Para compras use “Entrada de estoque”. Todo ajuste de saldo fica registrado no histórico.</div>`,
     async()=>{
       const descricao=$('#m_desc').value.trim(); if(!descricao){toast('Informe a descrição','err');return false;}
-      const rec={descricao,ca:$('#m_ca').value.trim(),caValidade:$('#m_caval').value||'',vidaUtilDias:Number($('#m_vida').value)||0,unidade:$('#m_un').value.trim()||'un',estoqueMinimo:Number($('#m_min').value)||0,estoque:Number($('#m_est').value)||0,empresa:COMPANY};
-      await save('epis',id,rec); toast('EPI salvo','ok'); return true;
+      if(!CONFIGURED){ toast('Configure o Firebase para salvar','err'); return false; }
+      const novoSaldo=Number($('#m_est').value)||0, motivo=$('#m_motivo').value.trim();
+      const rec={descricao,ca:$('#m_ca').value.trim(),caValidade:$('#m_caval').value||'',vidaUtilDias:Number($('#m_vida').value)||0,unidade:$('#m_un').value.trim()||'un',estoqueMinimo:Number($('#m_min').value)||0,empresa:COMPANY};
+      const ref=id?db.collection('epis').doc(id):db.collection('epis').doc();
+      try{
+        await db.runTransaction(async tx=>{
+          let atual=0;
+          if(id){ const s=await tx.get(ref); atual=Number(s.data().estoque||0); }
+          const dif=novoSaldo-atual;
+          if(id && dif!==0 && !motivo) throw new Error('MOTIVO');
+          if(id) tx.update(ref,{...rec,estoque:novoSaldo});
+          else tx.set(ref,{...rec,estoque:novoSaldo,criadoEm:FV().serverTimestamp(),...quem()});
+          if(dif!==0) tx.set(db.collection('movimentacoes').doc(),{tipo:'ajuste',epiId:ref.id,descricao,quantidade:dif,saldoAnterior:atual,saldoNovo:novoSaldo,
+            motivo:motivo||(id?'':'Saldo inicial'),data:todayISO(),empresa:COMPANY,criadoEm:FV().serverTimestamp(),...quem()});
+        });
+      }catch(err){
+        if(err.message==='MOTIVO'){ toast('Informe o motivo do ajuste de saldo','err'); return false; }
+        throw err;
+      }
+      await loadAll(); toast('EPI salvo','ok'); return true;
     });
 }
 function openEntrada(){
@@ -540,8 +711,11 @@ function openEntrada(){
     async()=>{
       const qtd=Number($('#e_qtd').value); if(!qtd||qtd<=0){toast('Informe a quantidade','err');return false;}
       const epiId=$('#e_epi').value;
-      await db.collection('epis').doc(epiId).update({estoque:FV().increment(qtd)});
-      await db.collection('movimentacoes').add({tipo:'entrada',epiId,quantidade:qtd,data:$('#e_data').value,obs:$('#e_obs').value.trim(),empresa:COMPANY,criadoEm:FV().serverTimestamp()});
+      const e=DATA.epis.find(x=>x.id===epiId)||{};
+      const b=db.batch();
+      b.update(db.collection('epis').doc(epiId),{estoque:FV().increment(qtd)});
+      b.set(db.collection('movimentacoes').doc(),{tipo:'entrada',epiId,descricao:e.descricao||'',quantidade:qtd,data:$('#e_data').value,obs:$('#e_obs').value.trim(),empresa:COMPANY,criadoEm:FV().serverTimestamp(),...quem()});
+      await b.commit();
       toast('Entrada registrada','ok'); await loadAll(); return true;
     });
 }
@@ -560,8 +734,28 @@ function prepEntrega(){
 }
 function epiOptions(sel){
   const list=byCompany(DATA.epis).sort((a,b)=>(a.descricao||'').localeCompare(b.descricao||''));
-  return '<option value="">EPI...</option>'+list.map(e=>`<option value="${e.id}" ${e.id===sel?'selected':''}>${esc(e.descricao)}</option>`).join('');
+  return '<option value="">EPI...</option>'+list.map(e=>{
+    const venc=caVencido(e);
+    return `<option value="${e.id}" ${e.id===sel?'selected':''} ${venc?'disabled':''}>${esc(e.descricao)}${venc?' — CA VENCIDO':''}</option>`;
+  }).join('');
 }
+// CA vencido: validade anterior à data de referência (hoje por padrão). Item sem validade cadastrada não é bloqueado.
+const caVencido=(e,ref)=> !!(e && e.caValidade && e.caValidade < (ref||todayISO()));
+
+// Código de integridade (SHA-256) dos dados que o funcionário assinou
+function conteudoAssinado(g){
+  return JSON.stringify({
+    funcionarioId:g.funcionarioId||'', funcionarioNome:g.funcionarioNome||'', cpf:g.cpf||'', matricula:g.matricula||'',
+    funcao:g.funcao||'', empresa:g.empresa||'', data:g.data||'', responsavel:g.responsavel||'',
+    itens:(g.itens||[]).map(i=>({epiId:i.epiId||'',descricao:i.descricao||'',ca:i.ca||'',quantidade:Number(i.quantidade)||0,motivo:i.motivo||''})),
+    assinatura:g.assinatura||''
+  });
+}
+async function sha256(txt){
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function confereHash(g){ if(!g.hash) return null; return (await sha256(conteudoAssinado(g)))===g.hash; }
 function addItemRow(){
   const row=el('div','item-row');
   row.innerHTML=`
@@ -604,33 +798,50 @@ async function salvarEntrega(){
   const func=DATA.funcionarios.find(f=>f.id===funcId);
   const rows=[...document.querySelectorAll('#itemList .item-row')];
   const itens=[];
+  const dataEnt=$('#entData').value||todayISO();
   for(const row of rows){
     const epiId=row.querySelector('.it-epi').value;
     const qtd=Number(row.querySelector('.it-qtd').value)||0;
     if(!epiId||qtd<=0) continue;
     const e=DATA.epis.find(x=>x.id===epiId);
+    if(caVencido(e)){ toast(`CA vencido: ${e.descricao} (venceu em ${fmtBR(e.caValidade)}). Entrega bloqueada.`,'err'); return; }
     itens.push({epiId,descricao:e.descricao,ca:e.ca||'',quantidade:qtd,motivo:row.querySelector('.it-motivo').value});
   }
   if(!itens.length){toast('Adicione ao menos um EPI','err');return;}
   if(!sigHasInk){toast('Colete a assinatura do funcionário','err');return;}
+  if(!CONFIGURED){toast('Configure o Firebase para salvar','err');return;}
   const btn=$('#btnSalvarEntrega'); btn.disabled=true; btn.textContent='Salvando...';
   try{
     const assinatura=$('#sig').toDataURL('image/png');
     const rec={
       funcionarioId:funcId, funcionarioNome:func.nome, funcao:func.funcao||'', cpf:func.cpf||'', matricula:func.matricula||'',
-      empresa:COMPANY, data:$('#entData').value||todayISO(), responsavel:$('#entResp').value.trim(),
-      itens, assinatura, status:'ativa', criadoEm:FV().serverTimestamp()
+      empresa:COMPANY, data:dataEnt, responsavel:$('#entResp').value.trim(),
+      itens, assinatura, status:'ativa'
     };
-    if(CONFIGURED){
-      const ref=await db.collection('entregas').add(rec);
-      for(const it of itens){ await db.collection('epis').doc(it.epiId).update({estoque:FV().increment(-it.quantidade)}); }
-      rec.id=ref.id;
-      await loadAll();
-    }
+    rec.hash=await sha256(conteudoAssinado(rec));
+    const ref=db.collection('entregas').doc();
+    // Tudo numa transação: confere CA no banco, grava a ficha, baixa o estoque e registra as movimentações
+    await db.runTransaction(async tx=>{
+      const epiRefs=[...new Set(itens.map(i=>i.epiId))].map(id=>db.collection('epis').doc(id));
+      const snaps=await Promise.all(epiRefs.map(r=>tx.get(r)));
+      snaps.forEach(s=>{ const e=s.data(); if(caVencido(e)) throw new Error('CA:'+e.descricao); });
+      tx.set(ref,{...rec,criadoEm:FV().serverTimestamp(),...quem()});
+      itens.forEach(it=>{
+        tx.update(db.collection('epis').doc(it.epiId),{estoque:FV().increment(-it.quantidade)});
+        tx.set(db.collection('movimentacoes').doc(),{tipo:'saida',epiId:it.epiId,descricao:it.descricao,quantidade:-it.quantidade,entregaId:ref.id,
+          funcionarioId:funcId,data:dataEnt,empresa:COMPANY,criadoEm:FV().serverTimestamp(),...quem()});
+      });
+    });
+    rec.id=ref.id;
+    await loadAll();
     toast('Entrega registrada','ok');
     gerarPDF(rec);
     go('fichas');
-  }catch(err){ console.error(err); toast('Erro ao salvar — verifique a conexão/regras','err'); }
+  }catch(err){
+    console.error(err);
+    if(String(err.message).startsWith('CA:')) toast(`CA vencido: ${err.message.slice(3)}. Entrega bloqueada.`,'err');
+    else toast('Erro ao salvar — verifique a conexão/regras','err');
+  }
   finally{ btn.disabled=false; btn.textContent='Registrar entrega'; }
 }
 
@@ -647,28 +858,138 @@ function renderFichas(){
   if(!list.length){ b.innerHTML=`<tr><td colspan="5"><div class="empty">Nenhuma ficha registrada.</div></td></tr>`; return; }
   list.forEach(g=>{
     const resumo=(g.itens||[]).map(i=>`${i.quantidade}× ${esc(i.descricao)}`).join(', ');
-    const dev=g.status==='devolvida';
+    const st=g.status||'ativa';
+    const pill={ativa:['on','Em uso'],devolvida:['off','Devolvida'],estornada:['est','Estornada']}[st]||['off',st];
+    const extra=st==='estornada'?`<div class="meta muted" style="font-size:12px">Estorno: ${esc(g.motivoEstorno||'')}</div>`:'';
     const tr=el('tr',null,`<td class="nowrap">${fmtBR(g.data)}</td><td class="b">${esc(g.funcionarioNome)}</td>
-      <td style="max-width:340px">${resumo}</td>
-      <td><span class="pill ${dev?'off':'on'}">${dev?'Devolvida':'Em uso'}</span></td>
+      <td style="max-width:340px">${resumo}${extra}</td>
+      <td><span class="pill ${pill[0]}">${pill[1]}</span></td>
       <td class="right"><div class="row-actions" style="justify-content:flex-end">
         <button class="btn ghost sm" onclick="gerarPDFById('${g.id}')">PDF</button>
-        ${dev?'':`<button class="btn ghost sm" onclick="devolver('${g.id}')">Devolução</button>`}
-        <button class="btn danger sm" onclick="delDoc('entregas','${g.id}','ficha de ${esc(g.funcionarioNome)}')">Excluir</button></div></td>`);
+        ${st==='ativa'?`<button class="btn ghost sm only-write" onclick="devolver('${g.id}')">Devolução</button>`:''}
+        ${st!=='estornada'?`<button class="btn danger sm only-admin" onclick="estornar('${g.id}')">Estornar</button>`:''}</div></td>`);
     b.appendChild(tr);
   });
 }
+// Devolução: marca a ficha, devolve ao estoque e registra movimentação — tudo de uma vez
 async function devolver(id){
   const g=DATA.entregas.find(x=>x.id===id);
   if(!confirm(`Registrar devolução de todos os itens da ficha de ${g.funcionarioNome}? (retorna a quantidade ao estoque)`)) return;
   try{
-    if(CONFIGURED){
-      await db.collection('entregas').doc(id).update({status:'devolvida',devolvidoEm:todayISO()});
-      for(const it of (g.itens||[])){ await db.collection('epis').doc(it.epiId).update({estoque:FV().increment(it.quantidade)}); }
-      await loadAll();
-    }
-    toast('Devolução registrada','ok');
-  }catch(e){ console.error(e); toast('Erro ao registrar devolução','err'); }
+    const ref=db.collection('entregas').doc(id);
+    await db.runTransaction(async tx=>{
+      const s=await tx.get(ref); if(!ativa(s.data())) throw new Error('STATUS');
+      tx.update(ref,{status:'devolvida',devolvidoEm:todayISO(),devolvidoPor:ME.uid});
+      (g.itens||[]).forEach(it=>{
+        tx.update(db.collection('epis').doc(it.epiId),{estoque:FV().increment(it.quantidade)});
+        tx.set(db.collection('movimentacoes').doc(),{tipo:'devolucao',epiId:it.epiId,descricao:it.descricao,quantidade:it.quantidade,entregaId:id,
+          funcionarioId:g.funcionarioId,data:todayISO(),empresa:g.empresa,criadoEm:FV().serverTimestamp(),...quem()});
+      });
+    });
+    await loadAll(); toast('Devolução registrada','ok');
+  }catch(e){ console.error(e); toast(e.message==='STATUS'?'Essa ficha já não está em uso':'Erro ao registrar devolução','err'); }
+}
+// Estorno: única forma de corrigir uma ficha assinada. A ficha continua guardada, marcada como estornada.
+function estornar(id){
+  const g=DATA.entregas.find(x=>x.id===id);
+  const devolveEstoque=ativa(g);
+  modal('Estornar ficha',`
+    <p style="margin-top:0;font-size:14px">Ficha de <b>${esc(g.funcionarioNome)}</b> de ${fmtBR(g.data)}. A ficha não é apagada: fica marcada como <b>estornada</b>, com o motivo e quem estornou.
+    ${devolveEstoque?'Os itens voltam ao estoque.':'Os itens já tinham voltado ao estoque na devolução.'}</p>
+    <div class="field"><label>Motivo do estorno *</label><textarea id="m_motEst" rows="3" placeholder="Ex.: entrega lançada para o funcionário errado"></textarea></div>`,
+    async()=>{
+      const motivo=$('#m_motEst').value.trim(); if(!motivo){toast('Informe o motivo','err');return false;}
+      const ref=db.collection('entregas').doc(id);
+      await db.runTransaction(async tx=>{
+        const s=await tx.get(ref); const atual=s.data();
+        if(atual.status==='estornada') throw new Error('STATUS');
+        tx.update(ref,{status:'estornada',estornadoEm:todayISO(),estornadoPor:ME.uid,motivoEstorno:motivo});
+        if(ativa(atual)) (atual.itens||[]).forEach(it=>{
+          tx.update(db.collection('epis').doc(it.epiId),{estoque:FV().increment(it.quantidade)});
+          tx.set(db.collection('movimentacoes').doc(),{tipo:'estorno',epiId:it.epiId,descricao:it.descricao,quantidade:it.quantidade,entregaId:id,
+            funcionarioId:atual.funcionarioId,motivo,data:todayISO(),empresa:atual.empresa,criadoEm:FV().serverTimestamp(),...quem()});
+        });
+      });
+      await loadAll(); toast('Ficha estornada','ok'); return true;
+    });
+}
+
+/* Meus EPIs — perfil Funcionário */
+function renderMeus(){
+  const b=$('#meusBody'); if(!b) return; b.innerHTML='';
+  const list=DATA.entregas;
+  if(!ME.funcionarioId){ b.innerHTML=`<tr><td colspan="4"><div class="empty">Seu usuário ainda não está vinculado ao seu cadastro de funcionário. Fale com o RH.</div></td></tr>`; return; }
+  if(!list.length){ b.innerHTML=`<tr><td colspan="4"><div class="empty">Nenhuma entrega registrada para você.</div></td></tr>`; return; }
+  list.forEach(g=>{
+    const st=g.status||'ativa';
+    const pill={ativa:['on','Em uso'],devolvida:['off','Devolvida'],estornada:['est','Estornada']}[st]||['off',st];
+    b.appendChild(el('tr',null,`<td class="nowrap">${fmtBR(g.data)}</td>
+      <td>${(g.itens||[]).map(i=>`${i.quantidade}× ${esc(i.descricao)}${i.ca?` <span class="muted">(CA ${esc(i.ca)})</span>`:''}`).join('<br>')}</td>
+      <td><span class="pill ${pill[0]}">${pill[1]}</span></td>
+      <td class="right"><button class="btn ghost sm" onclick="gerarPDFById('${g.id}')">PDF</button></td>`));
+  });
+}
+
+/* Usuários — perfil Administrador */
+function renderUsuarios(){
+  const b=$('#usuariosBody'); if(!b) return; b.innerHTML='';
+  const list=[...DATA.usuarios].sort((a,c)=>(a.nome||'').localeCompare(c.nome||''));
+  if(!list.length){ b.innerHTML=`<tr><td colspan="6"><div class="empty">Nenhum usuário.</div></td></tr>`; return; }
+  list.forEach(u=>{
+    const f=u.funcionarioId?DATA.funcionarios.find(x=>x.id===u.funcionarioId):null;
+    b.appendChild(el('tr',null,`<td class="b">${esc(u.nome||'—')}</td><td>${esc(u.email||'')}</td><td>${esc(PERFIS[u.perfil]||u.perfil)}</td>
+      <td>${f?esc(f.nome)+` <span class="muted">(${f.empresa==='eugas'?'Eugas':'Agás'})</span>`:'—'}</td>
+      <td><span class="pill ${u.ativo===false?'off':'on'}">${u.ativo===false?'Inativo':'Ativo'}</span></td>
+      <td class="right"><div class="row-actions" style="justify-content:flex-end">
+        <button class="btn ghost sm" onclick="openUsuario('${u.id}')">Editar</button>
+        <button class="btn ghost sm" onclick="enviarReset('${esc(u.email||'')}')">Redefinir senha</button></div></td>`));
+  });
+}
+async function enviarReset(email){
+  if(!email) return;
+  try{ await auth.sendPasswordResetEmail(email); toast('Link de redefinição enviado para '+email,'ok'); }
+  catch(e){ console.error(e); toast('Não consegui enviar o link','err'); }
+}
+function openUsuario(id){
+  const u=id?DATA.usuarios.find(x=>x.id===id):{perfil:'funcionario',ativo:true};
+  const funcs=[...DATA.funcionarios].sort((a,c)=>(a.nome||'').localeCompare(c.nome||''));
+  const fOpts='<option value="">— nenhum —</option>'+funcs.map(f=>`<option value="${f.id}" ${f.id===u.funcionarioId?'selected':''}>${esc(f.nome)} (${f.empresa==='eugas'?'Eugas':'Agás'})</option>`).join('');
+  const pOpts=Object.entries(PERFIS).map(([k,v])=>`<option value="${k}" ${k===u.perfil?'selected':''}>${v}</option>`).join('');
+  modal(`${id?'Editar':'Novo'} usuário`,`
+    <div class="field"><label>Nome *</label><input id="u_nome" value="${esc(u.nome||'')}"></div>
+    <div class="grid2">
+      <div class="field"><label>E-mail (login) *</label><input type="email" id="u_email" value="${esc(u.email||'')}" ${id?'disabled':''}></div>
+      ${id?`<div class="field"><label>Situação</label><select id="u_ativo"><option value="true" ${u.ativo!==false?'selected':''}>Ativo</option><option value="false" ${u.ativo===false?'selected':''}>Inativo</option></select></div>`
+          :`<div class="field"><label>Senha inicial * (mín. 6)</label><input type="text" id="u_senha" placeholder="A pessoa pode trocar depois"></div>`}
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Perfil</label><select id="u_perfil">${pOpts}</select></div>
+      <div class="field"><label>Cadastro de funcionário (vínculo)</label><select id="u_func">${fOpts}</select></div>
+    </div>
+    <div class="stockhint">O vínculo é obrigatório no perfil Funcionário: é ele que define quais fichas a pessoa vê.</div>`,
+    async()=>{
+      const nome=$('#u_nome').value.trim(), perfil=$('#u_perfil').value, funcionarioId=$('#u_func').value;
+      if(!nome){toast('Informe o nome','err');return false;}
+      if(perfil==='funcionario' && !funcionarioId){toast('Vincule o usuário a um cadastro de funcionário','err');return false;}
+      const f=DATA.funcionarios.find(x=>x.id===funcionarioId);
+      const dados={nome,perfil,funcionarioId:funcionarioId||'',empresa:f?f.empresa:''};
+      if(id){
+        if(id===ME.uid && perfil!=='admin'){toast('Você não pode tirar o seu próprio perfil de administrador','err');return false;}
+        dados.ativo=$('#u_ativo').value==='true';
+        await db.collection('usuarios').doc(id).update(dados);
+      }else{
+        const email=$('#u_email').value.trim(), senha=$('#u_senha').value;
+        if(!email||senha.length<6){toast('Informe e-mail e senha com pelo menos 6 caracteres','err');return false;}
+        // Cria o login numa instância separada para não desconectar o administrador
+        const sec=firebase.apps.find(a=>a.name==='criarUsuario')||firebase.initializeApp(firebaseConfig,'criarUsuario');
+        let cred;
+        try{ cred=await sec.auth().createUserWithEmailAndPassword(email,senha); }
+        catch(e){ console.error(e); toast(e.code==='auth/email-already-in-use'?'Esse e-mail já tem login':'Não consegui criar o login: '+(e.code||''),'err'); return false; }
+        await sec.auth().signOut();
+        await db.collection('usuarios').doc(cred.user.uid).set({...dados,email,ativo:true,criadoEm:FV().serverTimestamp(),...quem()});
+      }
+      await loadAll(); toast('Usuário salvo','ok'); return true;
+    });
 }
 
 /* =========================================================================
@@ -747,6 +1068,27 @@ async function gerarPDF(g){
   doc.line(W-M-260,y+16,W-M-20,y+16);
   doc.text('Assinatura do responsável (empresa)',W-M-230,y+30);
 
+  // código de integridade (fase 1)
+  y+=52;
+  doc.setFontSize(7.5); doc.setTextColor(90,106,125);
+  if(g.hash){
+    const ok=await confereHash(g);
+    doc.setFont('helvetica','bold'); doc.text('Código de integridade (SHA-256):',M,y);
+    doc.setFont('courier','normal'); doc.text(g.hash,M,y+10);
+    doc.setFont('helvetica','normal');
+    doc.text(ok?'Conferido: os dados desta ficha são os mesmos assinados pelo funcionário.':'ATENÇÃO: os dados desta ficha não conferem com o código de integridade.',M,y+21);
+  }else{
+    doc.setFont('helvetica','normal'); doc.text('Ficha registrada antes do código de integridade.',M,y);
+  }
+
+  // carimbo de estorno
+  if(g.status==='estornada'){
+    doc.setTextColor(192,57,43); doc.setFont('helvetica','bold'); doc.setFontSize(46);
+    doc.text('ESTORNADA',W/2,H-150,{align:'center',angle:15});
+    doc.setFontSize(9); doc.setFont('helvetica','normal');
+    doc.text(`Estornada em ${fmtBR(g.estornadoEm)} — motivo: ${g.motivoEstorno||''}`,W/2,H-54,{align:'center'});
+  }
+
   // rodapé
   const foot=()=>{ doc.setFillColor(r,gr,bl); doc.rect(0,H-40,W,40,'F');
     doc.setTextColor(255,255,255); doc.setFont('helvetica','normal'); doc.setFontSize(7.5);
@@ -770,6 +1112,8 @@ async function save(col,id,rec){
   await loadAll();
 }
 async function delDoc(col,id,label){
+  if(col==='entregas'){ toast('Fichas assinadas não podem ser excluídas — use Estornar','err'); return; }
+  if(!isAdmin()){ toast('Somente o administrador pode excluir','err'); return; }
   if(!confirm(`Excluir ${label}? Esta ação não pode ser desfeita.`)) return;
   try{ if(CONFIGURED){ await db.collection(col).doc(id).delete(); await loadAll(); } toast('Excluído','ok'); }
   catch(e){ console.error(e); toast('Erro ao excluir','err'); }
@@ -925,7 +1269,14 @@ async function confirmarImport(){
    12) BOOT
    ========================================================================= */
 setCompany('agas');
-loadAll();
+if(CONFIGURED){
+  auth.onAuthStateChanged(user=>{
+    if(user){ onLogin(user); }
+    else{ ME=null; DATA={funcionarios:[],epis:[],entregas:[],usuarios:[]}; closeModal(); showAuth('loginCard'); }
+  });
+}else{
+  $('#authScreen').classList.add('hidden'); $('#setupBanner').classList.remove('hidden');
+}
 </script>
 </body>
 </html>
