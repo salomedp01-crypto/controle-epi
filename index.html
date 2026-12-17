@@ -3,21 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Controle de EPI — Agás / Eugas</title>
+<title>Controle de EPI — UpSyst Sistemas Inteligentes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --agas:#1B3FA0; --agas-dark:#10245E; --red:#E2231A;
-    --eugas:#0A7D4B; --eugas-dark:#064d2e;
+    /* Identidade UpSyst — Sistemas Inteligentes */
+    --up:#2557D6; --up-dark:#0F1E3D; --accent:#14B8A6; --red:#c0392b;
     --ink:#16202e; --muted:#5b6a7d; --line:#e2e8f0;
     --bg:#f4f6fa; --card:#ffffff; --zebra:#f2f4f8;
     --gold:#FFE9A8; --red-l:#FDE0DF; --blue-l:#DDE8FB;
     --ok:#0A7D4B; --warn:#b7791f; --danger:#c0392b;
-    --brand:var(--agas); --brand-dark:var(--agas-dark);
+    --brand:var(--up); --brand-dark:var(--up-dark);
     --radius:12px; --shadow:0 1px 2px rgba(16,32,94,.06),0 6px 20px rgba(16,32,94,.06);
   }
-  body.eugas{--brand:var(--eugas); --brand-dark:var(--eugas-dark);}
   *{box-sizing:border-box}
   html,body{margin:0}
   body{font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
@@ -28,8 +27,7 @@
 
   /* Top bar */
   header.topbar{background:var(--brand-dark);color:#fff;position:sticky;top:0;z-index:20}
-  .accent{height:4px;background:var(--red)}
-  body.eugas .accent{background:#7ee0af}
+  .accent{height:4px;background:var(--accent)}
   .topbar-inner{display:flex;align-items:center;gap:16px;padding:12px 20px;max-width:1200px;margin:0 auto}
   .brandmark{display:flex;align-items:center;gap:12px}
   .logo-badge{width:40px;height:40px;border-radius:9px;background:#fff;display:grid;place-items:center;font-weight:800;color:var(--brand);font-size:15px;overflow:hidden}
@@ -43,8 +41,7 @@
   nav.tabs{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:56px;z-index:15}
   .tabs-inner{display:flex;gap:2px;max-width:1200px;margin:0 auto;padding:0 12px;overflow-x:auto}
   .tabs button{border:0;background:transparent;padding:14px 16px;font-weight:600;font-size:14px;color:var(--muted);border-bottom:3px solid transparent;white-space:nowrap}
-  .tabs button.active{color:var(--brand);border-bottom-color:var(--red)}
-  body.eugas .tabs button.active{border-bottom-color:var(--eugas)}
+  .tabs button.active{color:var(--brand);border-bottom-color:var(--accent)}
 
   main{max-width:1200px;margin:0 auto;padding:22px 20px 60px}
   .page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
@@ -78,14 +75,13 @@
   .alist .who{font-weight:600}
   .alist .meta{color:var(--muted);font-size:12px}
   .tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;white-space:nowrap}
-  .tag.w{background:#fdf3d9;color:var(--warn)} .tag.r{background:var(--red-l);color:var(--danger)} .tag.b{background:var(--blue-l);color:var(--agas-dark)}
+  .tag.w{background:#fdf3d9;color:var(--warn)} .tag.r{background:var(--red-l);color:var(--danger)} .tag.b{background:var(--blue-l);color:var(--up-dark)}
   .empty{padding:26px;text-align:center;color:var(--muted);font-size:13.5px}
 
   /* Tables */
   .table-wrap{overflow-x:auto;border-radius:var(--radius)}
   table{width:100%;border-collapse:collapse;background:var(--card);font-size:13.5px}
-  thead th{background:var(--agas-dark);color:#fff;text-align:left;padding:11px 14px;font-weight:600;font-size:12.5px;white-space:nowrap}
-  body.eugas thead th{background:var(--eugas-dark)}
+  thead th{background:var(--up-dark);color:#fff;text-align:left;padding:11px 14px;font-weight:600;font-size:12.5px;white-space:nowrap}
   tbody td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:middle}
   tbody tr:nth-child(even){background:var(--zebra)}
   .row-actions{display:flex;gap:6px}
@@ -142,7 +138,7 @@
   .b{font-weight:700}
 
   /* Login / usuário (fase 1) */
-  .auth-screen{position:fixed;inset:0;background:linear-gradient(160deg,var(--agas-dark),var(--agas));display:grid;place-items:center;z-index:100;padding:16px}
+  .auth-screen{position:fixed;inset:0;background:linear-gradient(160deg,var(--up-dark),var(--up));display:grid;place-items:center;z-index:100;padding:16px}
   .auth-card{background:#fff;border-radius:16px;padding:28px 26px;width:100%;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
   .auth-card h2{font-size:20px;margin-bottom:4px}
   .auth-card p{color:var(--muted);font-size:13px;margin:0 0 18px}
@@ -158,6 +154,11 @@
   body.r-funcionario .co-switch{display:none}
   body.r-funcionario .user-chip{margin-left:auto}
   .pill.est{background:var(--red-l);color:var(--danger)}
+  .co-select{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:9px;padding:7px 10px;font-size:13px;font-weight:600;max-width:240px}
+  .co-select option{color:#16202e}
+  .up-brand{font-weight:800;letter-spacing:.01em}
+  .up-brand span{color:var(--accent)}
+  .swatch{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:middle;margin-right:6px;border:1px solid rgba(0,0,0,.1)}
   .hash{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--muted);word-break:break-all}
 </style>
 </head>
@@ -166,15 +167,14 @@
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brandmark">
-      <div class="logo-badge" id="logoBadge">AG</div>
+      <div class="logo-badge" id="logoBadge">UP</div>
       <div>
-        <div class="co" id="coName">Agás Gases Ltda</div>
-        <div class="sub">Controle de EPI · NR-6</div>
+        <div class="co up-brand">Controle de EPI</div>
+        <div class="sub">UpSyst · Sistemas Inteligentes</div>
       </div>
     </div>
-    <div class="co-switch">
-      <button id="btnAgas" class="active" onclick="setCompany('agas')">Agás</button>
-      <button id="btnEugas" onclick="setCompany('eugas')">Eugas</button>
+    <div class="co-switch" style="margin-left:auto">
+      <select id="coSelect" class="co-select" onchange="setCompany(this.value)" title="Empresa"></select>
     </div>
     <div class="user-chip" id="userChip">
       <div><div class="nm" id="userNome"></div><div class="pf" id="userPerfil"></div></div>
@@ -192,6 +192,7 @@
     <button data-tab="epis" data-roles="admin almoxarife consulta" onclick="go('epis')">EPIs &amp; estoque</button>
     <button data-tab="funcionarios" data-roles="admin almoxarife consulta" onclick="go('funcionarios')">Funcionários</button>
     <button data-tab="meus" data-roles="funcionario" onclick="go('meus')">Meus EPIs</button>
+    <button data-tab="empresas" data-roles="admin" onclick="go('empresas')">Empresas</button>
     <button data-tab="usuarios" data-roles="admin" onclick="go('usuarios')">Usuários</button>
     <button data-tab="importar" data-roles="admin" onclick="go('importar')">Importar</button>
   </div>
@@ -291,6 +292,16 @@
     </table></div>
   </section>
 
+  <!-- EMPRESAS (perfil Administrador) -->
+  <section id="page-empresas" class="hidden">
+    <div class="page-head"><div><h2>Empresas</h2><p>Empresas atendidas pelo sistema — os dados aparecem no cabeçalho e no rodapé das fichas em PDF</p></div>
+      <button class="btn" onclick="openEmpresa()">+ Nova empresa</button></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Empresa</th><th>Nome curto</th><th>CNPJ</th><th>Cidade / endereço</th><th class="right">Ações</th></tr></thead>
+      <tbody id="empresasBody"></tbody>
+    </table></div>
+  </section>
+
   <!-- USUÁRIOS (perfil Administrador) -->
   <section id="page-usuarios" class="hidden">
     <div class="page-head"><div><h2>Usuários e acessos</h2><p>Quem entra no sistema e o que cada um pode fazer</p></div>
@@ -309,7 +320,7 @@
   <section id="page-importar" class="hidden">
     <div class="page-head"><div><h2>Importar planilha</h2><p>Carrega funcionários e EPIs a partir do arquivo <b>EPI_para_importar.xlsx</b></p></div></div>
     <div class="card pad">
-      <p class="muted" style="margin-top:0;font-size:13.5px">O app lê as abas <b>Funcionarios_Agas</b>, <b>Funcionarios_Eugas</b> e <b>EPIs</b>. Linhas de exemplo e já cadastradas (mesmo nome/empresa) são ignoradas automaticamente.</p>
+      <p class="muted" style="margin-top:0;font-size:13.5px">O app lê as abas <b>Funcionarios</b> e <b>EPIs</b>, com uma coluna <b>Empresa</b> preenchida com o nome curto da empresa cadastrada (abas <b>Funcionarios_NomeCurto</b> também funcionam). Se houver uma só empresa, a coluna pode ficar vazia. Linhas de exemplo e já cadastradas são ignoradas.</p>
       <div class="field" style="max-width:420px">
         <label>Selecione o arquivo (.xlsx)</label>
         <input type="file" id="impFile" accept=".xlsx,.xls,.csv" onchange="lerPlanilha(this)">
@@ -326,7 +337,7 @@
 <div id="authScreen" class="auth-screen">
   <div class="auth-card" id="loginCard">
     <h2>Controle de EPI</h2>
-    <p>Agás Gases · Eugas — entre com seu e-mail e senha</p>
+    <p>UpSyst · Sistemas Inteligentes — entre com seu e-mail e senha</p>
     <div class="field"><label>E-mail</label><input type="email" id="lgEmail" autocomplete="username"></div>
     <div class="field"><label>Senha</label><input type="password" id="lgSenha" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrar()"></div>
     <button class="btn" id="btnEntrar" onclick="entrar()">Entrar</button>
@@ -355,7 +366,7 @@
    ========================================================================= */
 
 // Cole aqui a config do seu projeto Firebase (Console > Configurações do projeto > App Web).
-// Pode reutilizar um projeto existente (ex.: admissao-agas-eugas) ou criar "controle-epi".
+// Projeto Firebase do sistema.
 const firebaseConfig = {
   apiKey: "AIzaSyDgafiEXMGAiNmwLp4eKOarxeqzIU6XJx0",
   authDomain: "controle-epi-5a728.firebaseapp.com",
@@ -365,29 +376,14 @@ const firebaseConfig = {
   appId: "1:99198801040:web:d7d4f13a1d2401bbf3f415"
 };
 
-// Dados das empresas (aparecem nos PDFs). Preencha telefone/e-mail/CNPJ e o link do logo.
-const COMPANIES = {
-  agas: {
-    nome: "Agás Gases Ltda",
-    cnpj: "",                       // ex.: "00.000.000/0001-00"
-    endereco: "Av. São João, 3462 — Centro, Itaúna/MG — CEP 35680-065",
-    telefone: "",                   // ex.: "(37) 0000-0000"
-    email: "",
-    logoUrl: "",                    // URL pública do logo (PNG). Vazio = usa iniciais
-    cor: [27,63,160],               // #1B3FA0
-    corEscura: [16,36,94]           // #10245E
-  },
-  eugas: {
-    nome: "Eugas Comércio de Gases Eireli",
-    cnpj: "",
-    endereco: "Av. São João, 4613 — Lourdes, Itaúna/MG — CEP 35680-237",
-    telefone: "",
-    email: "",
-    logoUrl: "",
-    cor: [10,125,75],               // #0A7D4B
-    corEscura: [6,77,46]
-  }
-};
+// Empresas: cadastradas pelo administrador na aba "Empresas" (coleção "empresas" no Firestore).
+// Cada uma tem nome, nome curto, CNPJ, endereço, telefone, e-mail, logo e cor (usados nas fichas em PDF).
+let COMPANIES = {};
+const COR_PADRAO = '#2557D6';
+const hexRgb = h => { const m=/^#?([0-9a-f]{6})$/i.exec(h||''); const n=parseInt(m?m[1]:'2557D6',16); return [n>>16&255,n>>8&255,n&255]; };
+const escurecer = ([r,g,b],f=.55) => [r,g,b].map(v=>Math.round(v*f));
+const coNome = id => (COMPANIES[id] && (COMPANIES[id].nomeCurto||COMPANIES[id].nome)) || '—';
+const slug = t => (t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 
 // E-mail do administrador principal. Ele sempre tem acesso total (mesmo e-mail em firestore.rules).
 const SUPER_ADMIN_EMAIL = "salomeassisadm@gmail.com";
@@ -407,7 +403,7 @@ try{
   }
 }catch(e){ console.error(e); }
 
-let COMPANY='agas';
+let COMPANY='';
 let DATA={funcionarios:[],epis:[],entregas:[],usuarios:[]};
 let ME=null; // {uid,email,nome,perfil,funcionarioId,empresa}
 const FV=()=> firebase.firestore.FieldValue;
@@ -426,18 +422,22 @@ const fmtBR=iso=>{ if(!iso)return '—'; const [y,m,d]=iso.slice(0,10).split('-'
 const daysBetween=(a,b)=> Math.round((new Date(b)-new Date(a))/86400000);
 function toast(msg,type){const t=$('#toast');t.textContent=msg;t.className='toast show '+(type||'');setTimeout(()=>t.className='toast',2600);}
 
+function renderCoSelect(){
+  const sel=$('#coSelect'); if(!sel) return;
+  const ids=Object.keys(COMPANIES).sort((a,b)=>coNome(a).localeCompare(coNome(b)));
+  sel.innerHTML = ids.length ? ids.map(id=>`<option value="${id}" ${id===COMPANY?'selected':''}>${esc(coNome(id))}</option>`).join('')
+                             : '<option value="">Nenhuma empresa cadastrada</option>';
+  sel.disabled = ids.length<2;
+}
 function setCompany(c){
+  if(!COMPANIES[c]) c=Object.keys(COMPANIES).sort((a,b)=>coNome(a).localeCompare(coNome(b)))[0]||'';
   COMPANY=c;
-  document.body.classList.toggle('eugas', c==='eugas');
-  $('#btnAgas').classList.toggle('active',c==='agas');
-  $('#btnEugas').classList.toggle('active',c==='eugas');
+  renderCoSelect();
   const co=COMPANIES[c];
-  $('#coName').textContent=co.nome;
   const badge=$('#logoBadge');
-  if(co.logoUrl){ badge.innerHTML=`<img src="${co.logoUrl}" alt="">`; }
-  else{ badge.innerHTML = c==='agas'?'AG':'EU'; }
-  $('#painelSub').textContent=`Visão geral e alertas · ${co.nome}`;
-  $('#funcSub').textContent=`Cadastro · ${co.nome}`;
+  badge.innerHTML = co&&co.logoUrl ? `<img src="${esc(co.logoUrl)}" alt="">` : 'UP';
+  $('#painelSub').textContent = co ? `Visão geral e alertas · ${co.nome}` : 'Cadastre uma empresa para começar';
+  $('#funcSub').textContent = co ? `Cadastro · ${co.nome}` : 'Cadastre uma empresa para começar';
   renderAll();
 }
 
@@ -498,8 +498,7 @@ async function onLogin(user){
     $('#userPerfil').textContent=PERFIS[ME.perfil];
     document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('hidden',!b.dataset.roles.split(' ').includes(ME.perfil)));
     $('#authScreen').classList.add('hidden');
-    if(ME.perfil==='funcionario'){ setCompany(ME.empresa||'agas'); go('meus'); }
-    else { setCompany(COMPANY); go('painel'); }
+    if(ME.perfil==='funcionario') go('meus'); else go('painel');
     await loadAll();
   }catch(e){
     console.error(e);
@@ -516,6 +515,8 @@ async function loadAll(){
   if(!CONFIGURED){ $('#setupBanner').classList.remove('hidden'); renderAll(); return; }
   if(!ME) return;
   try{
+    COMPANIES={};
+    (await db.collection('empresas').get()).docs.forEach(d=>COMPANIES[d.id]=d.data());
     if(ME.perfil==='funcionario'){
       const g=await db.collection('entregas').where('funcionarioId','==',ME.funcionarioId||'-').get();
       DATA.entregas=docs(g).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
@@ -529,7 +530,8 @@ async function loadAll(){
       DATA.funcionarios=docs(f); DATA.epis=docs(e); DATA.entregas=docs(g);
       if(isAdmin()) DATA.usuarios=docs(await db.collection('usuarios').get());
     }
-    renderAll();
+    setCompany(ME.perfil==='funcionario' ? (ME.empresa||COMPANY) : COMPANY);
+    if(isAdmin() && !Object.keys(COMPANIES).length){ go('empresas'); toast('Cadastre a primeira empresa para começar','ok'); }
   }catch(err){ console.error(err); toast('Erro ao carregar dados — verifique as regras do Firestore','err'); }
 }
 
@@ -538,7 +540,7 @@ const byCompany=arr=>arr.filter(x=>x.empresa===COMPANY);
 function renderAll(){
   if(ME && ME.perfil==='funcionario'){ renderMeus(); return; }
   renderPainel(); renderFuncs(); renderEpis(); renderFichas();
-  if(isAdmin()) renderUsuarios();
+  if(isAdmin()){ renderUsuarios(); renderEmpresas(); }
 }
 
 /* =========================================================================
@@ -602,7 +604,7 @@ function renderFuncs(){
   let list=byCompany(DATA.funcionarios).sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
   if(q) list=list.filter(f=>(f.nome+' '+(f.funcao||'')).toLowerCase().includes(q));
   const b=$('#funcsBody'); b.innerHTML='';
-  if(!list.length){ b.innerHTML=`<tr><td colspan="6"><div class="empty">Nenhum funcionário cadastrado para ${esc(COMPANIES[COMPANY].nome)}.</div></td></tr>`; return; }
+  if(!list.length){ b.innerHTML=`<tr><td colspan="6"><div class="empty">Nenhum funcionário cadastrado para ${esc(coNome(COMPANY))}.</div></td></tr>`; return; }
   list.forEach(f=>{
     const tr=el('tr',null,`<td class="b">${esc(f.nome)}</td><td>${esc(f.funcao||'—')}</td><td class="nowrap">${esc(f.cpf||'—')}</td><td>${esc(f.matricula||'—')}</td>
       <td><span class="pill ${f.ativo===false?'off':'on'}">${f.ativo===false?'Inativo':'Ativo'}</span></td>
@@ -613,6 +615,7 @@ function renderFuncs(){
   });
 }
 function openFunc(id){
+  if(!COMPANY){ toast('Cadastre uma empresa primeiro (aba Empresas)','err'); return; }
   const f=id?DATA.funcionarios.find(x=>x.id===id):{};
   modal(`${id?'Editar':'Novo'} funcionário`, `
     <div class="field"><label>Nome completo *</label><input id="m_nome" value="${esc(f.nome||'')}"></div>
@@ -656,6 +659,7 @@ function renderEpis(){
   });
 }
 function openEpi(id){
+  if(!COMPANY){ toast('Cadastre uma empresa primeiro (aba Empresas)','err'); return; }
   const e=id?DATA.epis.find(x=>x.id===id):{};
   modal(`${id?'Editar':'Novo'} EPI`,`
     <div class="field"><label>Descrição do EPI *</label><input id="m_desc" value="${esc(e.descricao||'')}" placeholder="Ex.: Luva de raspa cano longo"></div>
@@ -698,6 +702,7 @@ function openEpi(id){
     });
 }
 function openEntrada(){
+  if(!COMPANY){ toast('Cadastre uma empresa primeiro (aba Empresas)','err'); return; }
   const list=byCompany(DATA.epis).sort((a,b)=>(a.descricao||'').localeCompare(b.descricao||''));
   if(!list.length){toast('Cadastre um EPI primeiro','err');return;}
   const opts=list.map(e=>`<option value="${e.id}">${esc(e.descricao)} (saldo ${e.estoque||0})</option>`).join('');
@@ -793,6 +798,7 @@ function initSig(){
 function clearSig(){const c=$('#sig');sigCtx.clearRect(0,0,c.width,c.height);sigHasInk=false;}
 
 async function salvarEntrega(){
+  if(!COMPANY){ toast('Cadastre uma empresa primeiro (aba Empresas)','err'); return; }
   const funcId=$('#entFunc').value;
   if(!funcId){toast('Selecione o funcionário','err');return;}
   const func=DATA.funcionarios.find(f=>f.id===funcId);
@@ -931,6 +937,49 @@ function renderMeus(){
 }
 
 /* Usuários — perfil Administrador */
+function renderEmpresas(){
+  const b=$('#empresasBody'); if(!b) return; b.innerHTML='';
+  const ids=Object.keys(COMPANIES).sort((a,c)=>coNome(a).localeCompare(coNome(c)));
+  if(!ids.length){ b.innerHTML=`<tr><td colspan="5"><div class="empty">Nenhuma empresa cadastrada. Clique em <b>+ Nova empresa</b>.</div></td></tr>`; return; }
+  ids.forEach(id=>{ const c=COMPANIES[id];
+    b.appendChild(el('tr',null,`<td class="b"><span class="swatch" style="background:${esc(c.cor||COR_PADRAO)}"></span>${esc(c.nome)}</td>
+      <td>${esc(c.nomeCurto||'')}</td><td class="nowrap">${esc(c.cnpj||'—')}</td><td>${esc(c.endereco||'—')}</td>
+      <td class="right"><button class="btn ghost sm" onclick="openEmpresa('${id}')">Editar</button></td>`)); });
+}
+function openEmpresa(id){
+  const c=id?COMPANIES[id]:{cor:COR_PADRAO};
+  modal(`${id?'Editar':'Nova'} empresa`,`
+    <div class="field"><label>Razão social *</label><input id="c_nome" value="${esc(c.nome||'')}" placeholder="Ex.: Empresa Exemplo Ltda"></div>
+    <div class="grid2">
+      <div class="field"><label>Nome curto * (aparece no seletor)</label><input id="c_curto" value="${esc(c.nomeCurto||'')}" placeholder="Ex.: Exemplo" ${id?'':''}></div>
+      <div class="field"><label>CNPJ</label><input id="c_cnpj" value="${esc(c.cnpj||'')}" placeholder="00.000.000/0001-00"></div>
+    </div>
+    <div class="field"><label>Endereço completo</label><input id="c_end" value="${esc(c.endereco||'')}" placeholder="Rua, nº — Bairro, Cidade/UF — CEP"></div>
+    <div class="grid2">
+      <div class="field"><label>Telefone</label><input id="c_tel" value="${esc(c.telefone||'')}"></div>
+      <div class="field"><label>E-mail</label><input id="c_email" value="${esc(c.email||'')}"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>Link do logo (PNG, opcional)</label><input id="c_logo" value="${esc(c.logoUrl||'')}" placeholder="https://..."></div>
+      <div class="field"><label>Cor da empresa (cabeçalho do PDF)</label><input type="color" id="c_cor" value="${esc(c.cor||COR_PADRAO)}" style="height:42px;padding:4px"></div>
+    </div>`,
+    async()=>{
+      const nome=$('#c_nome').value.trim(), nomeCurto=$('#c_curto').value.trim();
+      if(!nome||!nomeCurto){ toast('Informe a razão social e o nome curto','err'); return false; }
+      const rec={nome,nomeCurto,cnpj:$('#c_cnpj').value.trim(),endereco:$('#c_end').value.trim(),telefone:$('#c_tel').value.trim(),
+        email:$('#c_email').value.trim(),logoUrl:$('#c_logo').value.trim(),cor:$('#c_cor').value||COR_PADRAO};
+      let novoId=id;
+      if(id){ await db.collection('empresas').doc(id).update(rec); }
+      else{
+        novoId=slug(nomeCurto)||db.collection('empresas').doc().id;
+        if(COMPANIES[novoId]){ toast('Já existe uma empresa com esse nome curto','err'); return false; }
+        await db.collection('empresas').doc(novoId).set({...rec,criadoEm:FV().serverTimestamp(),...quem()});
+      }
+      if(!COMPANY) COMPANY=novoId;
+      await loadAll(); toast('Empresa salva','ok'); return true;
+    });
+}
+
 function renderUsuarios(){
   const b=$('#usuariosBody'); if(!b) return; b.innerHTML='';
   const list=[...DATA.usuarios].sort((a,c)=>(a.nome||'').localeCompare(c.nome||''));
@@ -938,7 +987,7 @@ function renderUsuarios(){
   list.forEach(u=>{
     const f=u.funcionarioId?DATA.funcionarios.find(x=>x.id===u.funcionarioId):null;
     b.appendChild(el('tr',null,`<td class="b">${esc(u.nome||'—')}</td><td>${esc(u.email||'')}</td><td>${esc(PERFIS[u.perfil]||u.perfil)}</td>
-      <td>${f?esc(f.nome)+` <span class="muted">(${f.empresa==='eugas'?'Eugas':'Agás'})</span>`:'—'}</td>
+      <td>${f?esc(f.nome)+` <span class="muted">(${esc(coNome(f.empresa))})</span>`:'—'}</td>
       <td><span class="pill ${u.ativo===false?'off':'on'}">${u.ativo===false?'Inativo':'Ativo'}</span></td>
       <td class="right"><div class="row-actions" style="justify-content:flex-end">
         <button class="btn ghost sm" onclick="openUsuario('${u.id}')">Editar</button>
@@ -953,7 +1002,7 @@ async function enviarReset(email){
 function openUsuario(id){
   const u=id?DATA.usuarios.find(x=>x.id===id):{perfil:'funcionario',ativo:true};
   const funcs=[...DATA.funcionarios].sort((a,c)=>(a.nome||'').localeCompare(c.nome||''));
-  const fOpts='<option value="">— nenhum —</option>'+funcs.map(f=>`<option value="${f.id}" ${f.id===u.funcionarioId?'selected':''}>${esc(f.nome)} (${f.empresa==='eugas'?'Eugas':'Agás'})</option>`).join('');
+  const fOpts='<option value="">— nenhum —</option>'+funcs.map(f=>`<option value="${f.id}" ${f.id===u.funcionarioId?'selected':''}>${esc(f.nome)} (${esc(coNome(f.empresa))})</option>`).join('');
   const pOpts=Object.entries(PERFIS).map(([k,v])=>`<option value="${k}" ${k===u.perfil?'selected':''}>${v}</option>`).join('');
   modal(`${id?'Editar':'Novo'} usuário`,`
     <div class="field"><label>Nome *</label><input id="u_nome" value="${esc(u.nome||'')}"></div>
@@ -993,7 +1042,7 @@ function openUsuario(id){
 }
 
 /* =========================================================================
-   9) GERAÇÃO DE PDF (padrão Agás/Eugas)
+   9) GERAÇÃO DE PDF (dados da empresa da ficha)
    ========================================================================= */
 function gerarPDFById(id){ const g=DATA.entregas.find(x=>x.id===id); if(g) gerarPDF(g); }
 async function loadImg(url){ return new Promise(res=>{ if(!url)return res(null); const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>res(i); i.onerror=()=>res(null); i.src=url; }); }
@@ -1002,20 +1051,21 @@ async function gerarPDF(g){
   const {jsPDF}=window.jspdf;
   const doc=new jsPDF({unit:'pt',format:'a4'});
   const W=doc.internal.pageSize.getWidth(), H=doc.internal.pageSize.getHeight();
-  const co=COMPANIES[g.empresa||COMPANY];
-  const [r,gr,bl]=co.cor, [dr,dg,dbl]=co.corEscura;
+  const co=COMPANIES[g.empresa||COMPANY]||{nome:'',endereco:''};
+  const cor=hexRgb(co.cor||COR_PADRAO);
+  const [r,gr,bl]=cor, [dr,dg,dbl]=escurecer(cor);
   const M=40;
 
   // faixa superior + detalhe vermelho
   doc.setFillColor(r,gr,bl); doc.rect(0,0,W,52,'F');
-  doc.setFillColor(226,35,26); doc.rect(0,52,W,4,'F');
+  doc.setFillColor(20,184,166); doc.rect(0,52,W,4,'F');
   // logo
   const logo=await loadImg(co.logoUrl);
   if(logo){ try{ doc.addImage(logo,'PNG',M,10,90,34,undefined,'FAST'); }catch(e){} }
   doc.setTextColor(255,255,255); doc.setFont('helvetica','bold'); doc.setFontSize(15);
-  doc.text(co.nome, logo?M+104:M, 27);
+  doc.text(co.nome||'', logo?M+104:M, 27);
   doc.setFont('helvetica','normal'); doc.setFontSize(8.5);
-  doc.text(co.endereco, logo?M+104:M, 42);
+  doc.text(co.endereco||'', logo?M+104:M, 42);
 
   let y=84;
   doc.setTextColor(dr,dg,dbl); doc.setFont('helvetica','bold'); doc.setFontSize(14);
@@ -1095,7 +1145,7 @@ async function gerarPDF(g){
     const linha=[co.endereco,co.telefone,co.email].filter(Boolean).join('  ·  ');
     doc.text(linha,W/2,H-24,{align:'center'});
     if(co.cnpj) doc.text('CNPJ: '+co.cnpj,W/2,H-14,{align:'center'});
-    doc.text('Documento gerado eletronicamente — Controle de EPI',W/2,H-6,{align:'center'}); };
+    doc.text('Documento gerado eletronicamente — Controle de EPI · UpSyst Sistemas Inteligentes',W/2,H-6,{align:'center'}); };
   foot();
 
   const nome=(g.funcionarioNome||'ficha').replace(/[^a-z0-9]/gi,'_');
@@ -1172,7 +1222,7 @@ async function lerPlanilha(input){
         if(!nome || isExemplo(nome)) continue;
         const ativoRaw=String(pick(row,m,['Ativo (S/N)','Ativo'])).trim().toUpperCase();
         funcs.push({
-          nome, empresa,
+          nome, empresa, _emp:String(pick(row,m,['Empresa'])).trim(),
           funcao:String(pick(row,m,['Função','Funcao','Cargo'])).trim(),
           cpf:String(pick(row,m,['CPF'])).trim(),
           matricula:String(pick(row,m,['Matrícula','Matricula'])).trim(),
@@ -1182,8 +1232,16 @@ async function lerPlanilha(input){
         });
       }
     };
-    readFunc('Funcionarios_Agas','agas');
-    readFunc('Funcionarios_Eugas','eugas');
+    // resolve a empresa pelo nome curto, razão social ou código; com uma só empresa cadastrada, usa ela
+    const ids=Object.keys(COMPANIES);
+    const norm=t=>slug(String(t||''));
+    const acharEmpresa=t=>{ const n=norm(t); if(!n) return ids.length===1?ids[0]:'';
+      return ids.find(id=>id===n||norm(COMPANIES[id].nomeCurto)===n||norm(COMPANIES[id].nome)===n)||''; };
+    wb.SheetNames.filter(n=>/^funcionarios/i.test(norm(n))).forEach(n=>{
+      const sufixo=n.replace(/^funcion[aá]rios[_\s-]*/i,'');
+      readFunc(n, sufixo?acharEmpresa(sufixo):null);
+    });
+    funcs.forEach(f=>{ if(f.empresa===null) f.empresa=acharEmpresa(f._emp); delete f._emp; });
 
     const wsE=wb.Sheets['EPIs'];
     if(wsE){
@@ -1194,8 +1252,7 @@ async function lerPlanilha(input){
         for(let i=hr+1;i<rows.length;i++){
           const row=rows[i]; const desc=String(pick(row,m,['Descrição do EPI','Descricao do EPI','Descrição','Descricao'])).trim();
           if(!desc || isExemplo(desc)) continue;
-          const emp=String(pick(row,m,['Empresa (A/E)','Empresa'])).trim().toUpperCase();
-          const empresa= emp.startsWith('E')?'eugas':'agas';
+          const empresa=acharEmpresa(pick(row,m,['Empresa']));
           epis.push({
             descricao:desc, empresa,
             fabricante:String(pick(row,m,['Fabricante'])).trim(),
@@ -1213,6 +1270,10 @@ async function lerPlanilha(input){
     // marca duplicados já existentes no banco
     const existFunc=new Set(DATA.funcionarios.map(f=>(f.empresa+'|'+(f.nome||'').toLowerCase().trim())));
     const existEpi=new Set(DATA.epis.map(e=>(e.empresa+'|'+(e.descricao||'').toLowerCase().trim())));
+    const semEmpresa=funcs.filter(f=>!f.empresa).length+epis.filter(e=>!e.empresa).length;
+    for(let k=funcs.length-1;k>=0;k--) if(!funcs[k].empresa) funcs.splice(k,1);
+    for(let k=epis.length-1;k>=0;k--) if(!epis[k].empresa) epis.splice(k,1);
+    if(semEmpresa) toast(`${semEmpresa} linha(s) sem empresa reconhecida foram ignoradas`,'err');
     funcs.forEach(f=> f._dup=existFunc.has(f.empresa+'|'+f.nome.toLowerCase()));
     epis.forEach(e=> e._dup=existEpi.has(e.empresa+'|'+e.descricao.toLowerCase()));
 
@@ -1224,8 +1285,7 @@ async function lerPlanilha(input){
 function renderImportPreview(){
   const {funcs,epis}=IMPORT_STAGED;
   const fNovos=funcs.filter(f=>!f._dup), eNovos=epis.filter(e=>!e._dup);
-  const fA=fNovos.filter(f=>f.empresa==='agas').length, fE=fNovos.filter(f=>f.empresa==='eugas').length;
-  const eA=eNovos.filter(e=>e.empresa==='agas').length, eE=eNovos.filter(e=>e.empresa==='eugas').length;
+  const porEmpresa=arr=>Object.entries(arr.reduce((a,x)=>(a[x.empresa]=(a[x.empresa]||0)+1,a),{})).map(([id,n])=>`<b>${n}</b> ${esc(coNome(id))}`).join(' · ')||'0';
   const dupF=funcs.length-fNovos.length, dupE=epis.length-eNovos.length;
 
   const sample=(arr,fn)=>arr.slice(0,60).map(fn).join('');
@@ -1236,12 +1296,12 @@ function renderImportPreview(){
       <div class="stat"><div class="n">${eNovos.length}</div><div class="l">EPIs novos</div></div>
       <div class="stat ${dupF+dupE?'alert':''}"><div class="n">${dupF+dupE}</div><div class="l">Já existentes (ignorados)</div></div>
     </div>
-    <p class="muted" style="font-size:13px">Funcionários: <b>${fA}</b> Agás · <b>${fE}</b> Eugas &nbsp;|&nbsp; EPIs: <b>${eA}</b> Agás · <b>${eE}</b> Eugas</p>
+    <p class="muted" style="font-size:13px">Funcionários: ${porEmpresa(fNovos)} &nbsp;|&nbsp; EPIs: ${porEmpresa(eNovos)}</p>
     <div class="alert-cols" style="margin-top:8px">
       <div class="card alert-card"><h3><span class="dot b"></span>Funcionários a importar (${fNovos.length})</h3>
-        <ul class="alist">${fNovos.length?sample(fNovos,f=>`<li><div><div class="who">${esc(f.nome)}</div><div class="meta">${esc(f.funcao||'—')}</div></div><span class="tag ${f.empresa==='agas'?'b':'w'}">${f.empresa==='agas'?'Agás':'Eugas'}</span></li>`):'<div class="empty">Nada novo</div>'}</ul></div>
+        <ul class="alist">${fNovos.length?sample(fNovos,f=>`<li><div><div class="who">${esc(f.nome)}</div><div class="meta">${esc(f.funcao||'—')}</div></div><span class="tag b">${esc(coNome(f.empresa))}</span></li>`):'<div class="empty">Nada novo</div>'}</ul></div>
       <div class="card alert-card"><h3><span class="dot b"></span>EPIs a importar (${eNovos.length})</h3>
-        <ul class="alist">${eNovos.length?sample(eNovos,e=>`<li><div><div class="who">${esc(e.descricao)}</div><div class="meta">CA ${esc(e.ca||'—')} · saldo ${e.estoque}</div></div><span class="tag ${e.empresa==='agas'?'b':'w'}">${e.empresa==='agas'?'Agás':'Eugas'}</span></li>`):'<div class="empty">Nada novo</div>'}</ul></div>
+        <ul class="alist">${eNovos.length?sample(eNovos,e=>`<li><div><div class="who">${esc(e.descricao)}</div><div class="meta">CA ${esc(e.ca||'—')} · saldo ${e.estoque}</div></div><span class="tag b">${esc(coNome(e.empresa))}</span></li>`):'<div class="empty">Nada novo</div>'}</ul></div>
     </div>
     <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px">
       <button class="btn" id="btnConfirmImport" onclick="confirmarImport()" ${fNovos.length+eNovos.length?'':'disabled'}>Importar ${fNovos.length+eNovos.length} registros</button>
@@ -1268,7 +1328,7 @@ async function confirmarImport(){
 /* =========================================================================
    12) BOOT
    ========================================================================= */
-setCompany('agas');
+setCompany('');
 if(CONFIGURED){
   auth.onAuthStateChanged(user=>{
     if(user){ onLogin(user); }
