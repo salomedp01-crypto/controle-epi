@@ -162,6 +162,14 @@
   .up-brand{font-weight:800;letter-spacing:.01em}
   .up-brand span{color:var(--accent)}
   .swatch{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:middle;margin-right:6px;border:1px solid rgba(0,0,0,.1)}
+  .cargo-card{margin-bottom:14px}
+  .cargo-card .head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .cargo-card .head h3{margin:0;font-size:15.5px}
+  .cargo-card table{width:100%}
+  .mx-row{display:grid;grid-template-columns:1fr 90px 130px 36px;gap:8px;align-items:end;margin-bottom:8px}
+  .pend-box{background:var(--amber-l, #fff7e6);border:1px solid #f3d9a4;border-radius:10px;padding:12px 14px;margin:6px 0 4px;font-size:13.5px}
+  .pend-box ul{margin:6px 0 10px 18px;padding:0}
+  .tipo-unif{background:#e8f6f4;color:#0f766e}
   .hash{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:var(--muted);word-break:break-all}
 </style>
 </head>
@@ -194,6 +202,7 @@
     <button data-tab="fichas" data-roles="admin almoxarife consulta" onclick="go('fichas')">Fichas &amp; histórico</button>
     <button data-tab="epis" data-roles="admin almoxarife consulta" onclick="go('epis')">EPIs &amp; estoque</button>
     <button data-tab="funcionarios" data-roles="admin almoxarife consulta" onclick="go('funcionarios')">Funcionários</button>
+    <button data-tab="cargos" data-roles="admin almoxarife consulta" onclick="go('cargos')">Cargos</button>
     <button data-tab="meus" data-roles="funcionario" onclick="go('meus')">Meus EPIs</button>
     <button data-tab="empresas" data-roles="admin" onclick="go('empresas')">Empresas</button>
     <button data-tab="usuarios" data-roles="admin" onclick="go('usuarios')">Usuários</button>
@@ -218,6 +227,7 @@
       <div class="card alert-card"><h3><span class="dot w"></span>CA vencido / a vencer (60 dias)</h3><ul class="alist" id="alCA"></ul></div>
       <div class="card alert-card"><h3><span class="dot b"></span>Estoque no mínimo</h3><ul class="alist" id="alEstoque"></ul></div>
     </div>
+    <div class="card alert-card" style="margin-top:16px"><h3><span class="dot r"></span>Itens obrigatórios do cargo nunca entregues</h3><ul class="alist" id="alMatriz"></ul></div>
   </section>
 
   <!-- NOVA ENTREGA -->
@@ -226,10 +236,11 @@
     <div class="card pad">
       <div class="grid2">
         <div class="field"><label>Funcionário</label>
-          <select id="entFunc"><option value="">Selecione...</option></select></div>
+          <select id="entFunc" onchange="mostrarPendentes()"><option value="">Selecione...</option></select></div>
         <div class="field"><label>Data da entrega</label><input type="date" id="entData"></div>
       </div>
       <div class="field"><label>Responsável pela entrega</label><input id="entResp" placeholder="Quem está entregando (RH/almoxarifado)"></div>
+      <div id="pendCargo"></div>
 
       <h3 style="font-size:15px;margin:18px 0 10px">Itens entregues</h3>
       <div id="itemList"></div>
@@ -281,9 +292,16 @@
       <button class="btn only-admin" onclick="openFunc()">+ Novo funcionário</button></div>
     <div class="searchbar"><input type="search" id="fFuncBusca" placeholder="Buscar por nome ou função..." oninput="renderFuncs()"></div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Nome</th><th>Função</th><th>CPF</th><th>Matrícula</th><th>Status</th><th class="right">Ações</th></tr></thead>
+      <thead><tr><th>Nome</th><th>Cargo</th><th>CPF</th><th>Matrícula</th><th>Status</th><th class="right">Ações</th></tr></thead>
       <tbody id="funcsBody"></tbody>
     </table></div>
+  </section>
+
+  <!-- CARGOS: matriz de EPIs e uniformes por cargo -->
+  <section id="page-cargos" class="hidden">
+    <div class="page-head"><div><h2>Cargos e EPIs obrigatórios</h2><p>Para cada cargo, os EPIs e uniformes que o funcionário deve ter e o prazo de troca</p></div>
+      <button class="btn only-admin" onclick="openCargo()">+ Novo cargo</button></div>
+    <div id="cargosList"></div>
   </section>
 
   <!-- MEUS EPIS (perfil Funcionário) -->
@@ -423,7 +441,7 @@ try{
 }catch(e){ console.error(e); }
 
 let COMPANY='';
-let DATA={funcionarios:[],epis:[],entregas:[],usuarios:[]};
+let DATA={funcionarios:[],epis:[],entregas:[],usuarios:[],cargos:[]};
 let ME=null; // {uid,email,nome,perfil,funcionarioId,empresa}
 const FV=()=> firebase.firestore.FieldValue;
 const isAdmin=()=> ME && ME.perfil==='admin';
@@ -543,12 +561,13 @@ async function loadAll(){
       DATA.entregas=docs(g).sort((a,b)=>(b.data||'').localeCompare(a.data||''));
       DATA.funcionarios=[]; DATA.epis=[];
     }else{
-      const [f,e,g]=await Promise.all([
+      const [f,e,g,cg]=await Promise.all([
         db.collection('funcionarios').get(),
         db.collection('epis').get(),
-        db.collection('entregas').orderBy('data','desc').get()
+        db.collection('entregas').orderBy('data','desc').get(),
+        db.collection('cargos').get()
       ]);
-      DATA.funcionarios=docs(f); DATA.epis=docs(e); DATA.entregas=docs(g);
+      DATA.funcionarios=docs(f); DATA.epis=docs(e); DATA.entregas=docs(g); DATA.cargos=docs(cg);
       if(isAdmin()) DATA.usuarios=docs(await db.collection('usuarios').get());
     }
     setCompany(ME.perfil==='funcionario' ? (ME.empresa||COMPANY) : COMPANY);
@@ -561,7 +580,7 @@ const byCompany=arr=>arr.filter(x=>x.empresa===COMPANY);
 
 function renderAll(){
   if(ME && ME.perfil==='funcionario'){ renderMeus(); return; }
-  renderPainel(); renderFuncs(); renderEpis(); renderFichas();
+  renderPainel(); renderFuncs(); renderEpis(); renderFichas(); renderCargos();
   if(isAdmin()){ renderUsuarios(); renderEmpresas(); mostrarUltimoBackup(); }
 }
 
@@ -585,14 +604,38 @@ function computeAlerts(){
   });
   const trocas=[];
   Object.values(last).forEach(r=>{
-    const epi=epis.find(e=>e.id===r.epiId); if(!epi||!epi.vidaUtilDias)return;
-    const venc=new Date(r.data); venc.setDate(venc.getDate()+Number(epi.vidaUtilDias));
-    const vISO=venc.toISOString().slice(0,10);
+    const epi=epis.find(e=>e.id===r.epiId); if(!epi) return;
     const func=funcs.find(f=>f.id===r.funcId); if(func && func.ativo===false) return;
+    // prazo do cargo vale sobre a vida útil do EPI
+    const cargo=cargoDe(func), noCargo=cargo&&(cargo.itens||[]).find(i=>i.epiId===r.epiId);
+    const prazo=Number(noCargo&&noCargo.prazoTrocaDias)||Number(epi.vidaUtilDias)||0; if(!prazo) return;
+    const venc=new Date(r.data+'T12:00:00'); venc.setDate(venc.getDate()+prazo);
+    const vISO=venc.toISOString().slice(0,10);
     if(vISO<=hoje) trocas.push({...r,venc:vISO,dias:daysBetween(vISO,hoje)});
   });
   trocas.sort((a,b)=>b.dias-a.dias);
-  return {estoqueBaixo,caAlert,trocas,epis,funcs,entregas};
+  // itens obrigatórios do cargo nunca entregues
+  const nunca=[];
+  funcs.filter(f=>f.ativo!==false && f.cargoId).forEach(f=> situacaoMatriz(f.id).filter(x=>x.status==='nunca').forEach(x=>nunca.push({func:f.nome,cargo:(cargoDe(f)||{}).nome||'',epi:x.epi.descricao})));
+  nunca.sort((a,b)=>a.func.localeCompare(b.func));
+  return {estoqueBaixo,caAlert,trocas,nunca,epis,funcs,entregas};
+}
+
+/* Matriz de EPIs por cargo: situação de cada item obrigatório para cada funcionário ativo */
+const cargoDe=f=> f && f.cargoId ? DATA.cargos.find(c=>c.id===f.cargoId) : null;
+function situacaoMatriz(funcId){
+  const f=DATA.funcionarios.find(x=>x.id===funcId), cargo=cargoDe(f); if(!cargo) return [];
+  const hoje=todayISO();
+  const ents=DATA.entregas.filter(g=>g.funcionarioId===funcId && ativa(g));
+  return (cargo.itens||[]).map(it=>{
+    const epi=DATA.epis.find(e=>e.id===it.epiId); if(!epi) return null;
+    let ultima=''; ents.forEach(g=>{ if((g.itens||[]).some(i=>i.epiId===it.epiId) && g.data>ultima) ultima=g.data; });
+    const prazo=Number(it.prazoTrocaDias)||Number(epi.vidaUtilDias)||0;
+    let venc='';
+    if(ultima && prazo){ const d=new Date(ultima+'T12:00:00'); d.setDate(d.getDate()+prazo); venc=d.toISOString().slice(0,10); }
+    const status=!ultima?'nunca':(venc && venc<=hoje?'vencido':'ok');
+    return {epi,quantidade:Number(it.quantidade)||1,prazo,ultima,venc,status};
+  }).filter(Boolean);
 }
 
 function renderPainel(){
@@ -603,6 +646,7 @@ function renderPainel(){
     {n:ativos,l:'Funcionários ativos'},
     {n:a.epis.length,l:'EPIs no catálogo'},
     {n:a.trocas.length,l:'Trocas vencidas',cls:a.trocas.length?'bad':''},
+    {n:a.nunca.length,l:'Obrigatórios pendentes',cls:a.nunca.length?'bad':''},
     {n:a.caAlert.length,l:'CA a vencer',cls:a.caAlert.length?'alert':''},
     {n:a.estoqueBaixo.length,l:'Estoque no mínimo',cls:a.estoqueBaixo.length?'alert':''}
   ];
@@ -613,8 +657,10 @@ function renderPainel(){
     if(!items.length){ box.innerHTML=`<div class="empty">${emptyMsg}</div>`; return; }
     items.forEach(i=> box.appendChild(el('li',null,render(i))));
   };
-  ul('#alTrocas',a.trocas,r=>`<div><div class="who">${esc(r.func)}</div><div class="meta">${esc(r.epi)} · venceu ${fmtBR(r.venc)}</div></div><span class="tag r">${r.dias}d</span>`,'Nenhuma troca vencida. 👍');
+  ul('#alTrocas',a.trocas,r=>`<div><div class="who">${esc(r.func)}</div><div class="meta">${esc(r.epi)} · venceu ${fmtBR(r.venc)}</div></div><span class="tag r">${r.dias}d</span>`,'Nenhuma troca vencida.');
   ul('#alCA',a.caAlert,e=>{const d=daysBetween(todayISO(),e.caValidade);return `<div><div class="who">${esc(e.descricao)}</div><div class="meta">CA ${esc(e.ca||'—')}</div></div><span class="tag ${d<0?'r':'w'}">${d<0?'vencido':d+'d'}</span>`;},'Nenhum CA a vencer.');
+  ul('#alMatriz',a.nunca,r=>`<div><div class="who">${esc(r.func)}</div><div class="meta">${esc(r.cargo)} · falta: ${esc(r.epi)}</div></div><span class="tag r">nunca</span>`,
+    DATA.cargos.some(c=>c.empresa===COMPANY)?'Todos os funcionários têm os itens obrigatórios do cargo.':'Cadastre os cargos e seus EPIs obrigatórios na aba Cargos, e vincule os funcionários ao cargo.');
   ul('#alEstoque',a.estoqueBaixo,e=>`<div><div class="who">${esc(e.descricao)}</div><div class="meta">Mín.: ${e.estoqueMinimo||0} ${esc(e.unidade||'un')}</div></div><span class="tag b">${e.estoque||0} ${esc(e.unidade||'')}</span>`,'Estoque em dia.');
 }
 
@@ -628,7 +674,8 @@ function renderFuncs(){
   const b=$('#funcsBody'); b.innerHTML='';
   if(!list.length){ b.innerHTML=`<tr><td colspan="6"><div class="empty">Nenhum funcionário cadastrado para ${esc(coNome(COMPANY))}.</div></td></tr>`; return; }
   list.forEach(f=>{
-    const tr=el('tr',null,`<td class="b">${esc(f.nome)}</td><td>${esc(f.funcao||'—')}</td><td class="nowrap">${esc(cpfTela(f.cpf))}</td><td>${esc(f.matricula||'—')}</td>
+    const cg=cargoDe(f);
+    const tr=el('tr',null,`<td class="b">${esc(f.nome)}</td><td>${cg?esc(cg.nome):`${esc(f.funcao||'—')}${f.funcao?' <span class="tag w" title="Função digitada, sem cargo vinculado">sem cargo</span>':''}`}</td><td class="nowrap">${esc(cpfTela(f.cpf))}</td><td>${esc(f.matricula||'—')}</td>
       <td><span class="pill ${f.ativo===false?'off':'on'}">${f.ativo===false?'Inativo':'Ativo'}</span></td>
       <td class="right"><div class="row-actions" style="justify-content:flex-end">
         <button class="btn ghost sm only-admin" onclick="openFunc('${f.id}')">Editar</button>
@@ -642,7 +689,8 @@ function openFunc(id){
   modal(`${id?'Editar':'Novo'} funcionário`, `
     <div class="field"><label>Nome completo *</label><input id="m_nome" value="${esc(f.nome||'')}"></div>
     <div class="grid2">
-      <div class="field"><label>Função / cargo</label><input id="m_funcao" value="${esc(f.funcao||'')}"></div>
+      <div class="field"><label>Cargo</label><select id="m_cargo"><option value="">— sem cargo —</option>${DATA.cargos.filter(c=>c.empresa===COMPANY).sort((a,b)=>a.nome.localeCompare(b.nome)).map(c=>`<option value="${c.id}" ${c.id===f.cargoId?'selected':''}>${esc(c.nome)}</option>`).join('')}</select>
+        ${f.funcao&&!f.cargoId?`<div class="stockhint">Função digitada antes: ${esc(f.funcao)}</div>`:''}</div>
       <div class="field"><label>Matrícula</label><input id="m_matricula" value="${esc(f.matricula||'')}"></div>
     </div>
     <div class="grid2">
@@ -651,7 +699,8 @@ function openFunc(id){
     </div>`,
     async()=>{
       const nome=$('#m_nome').value.trim(); if(!nome){toast('Informe o nome','err');return false;}
-      const rec={nome,funcao:$('#m_funcao').value.trim(),matricula:$('#m_matricula').value.trim(),cpf:$('#m_cpf').value.trim(),ativo:$('#m_ativo').value==='true',empresa:COMPANY};
+      const cargoId=$('#m_cargo').value, cg=DATA.cargos.find(c=>c.id===cargoId);
+      const rec={nome,cargoId,funcao:cg?cg.nome:(f.funcao||''),matricula:$('#m_matricula').value.trim(),cpf:$('#m_cpf').value.trim(),ativo:$('#m_ativo').value==='true',empresa:COMPANY};
       await save('funcionarios',id,rec); toast('Funcionário salvo','ok'); return true;
     });
 }
@@ -669,7 +718,7 @@ function renderEpis(){
     const low=Number(e.estoque||0)<=Number(e.estoqueMinimo||0);
     const caD=e.caValidade?daysBetween(todayISO(),e.caValidade):null;
     const caTag=caD==null?'':(caD<0?`<span class="tag r">vencido</span>`:(caD<=60?`<span class="tag w">${caD}d</span>`:''));
-    const tr=el('tr',null,`<td class="b">${esc(e.descricao)}</td><td>${esc(e.ca||'—')}</td>
+    const tr=el('tr',null,`<td class="b">${esc(e.descricao)}${e.tipo==='uniforme'?' <span class="tag tipo-unif">uniforme</span>':''}</td><td>${e.tipo==='uniforme'?'<span class="muted">não se aplica</span>':esc(e.ca||'—')}</td>
       <td class="nowrap">${fmtBR(e.caValidade)} ${caTag}</td>
       <td>${e.vidaUtilDias?e.vidaUtilDias+' dias':'—'}</td>
       <td class="right ${low?'b':''}" style="${low?'color:var(--danger)':''}">${e.estoque||0} ${esc(e.unidade||'')}</td>
@@ -684,8 +733,12 @@ function openEpi(id){
   if(!COMPANY){ toast('Cadastre uma empresa primeiro (aba Empresas)','err'); return; }
   const e=id?DATA.epis.find(x=>x.id===id):{};
   modal(`${id?'Editar':'Novo'} EPI`,`
-    <div class="field"><label>Descrição do EPI *</label><input id="m_desc" value="${esc(e.descricao||'')}" placeholder="Ex.: Luva de raspa cano longo"></div>
     <div class="grid2">
+      <div class="field"><label>Tipo</label><select id="m_tipo" onchange="$('#m_caWrap').style.display=this.value==='uniforme'?'none':''">
+        <option value="epi" ${e.tipo!=='uniforme'?'selected':''}>EPI (exige CA)</option><option value="uniforme" ${e.tipo==='uniforme'?'selected':''}>Uniforme (sem CA)</option></select></div>
+      <div class="field"><label>Descrição *</label><input id="m_desc" value="${esc(e.descricao||'')}" placeholder="Ex.: Luva de raspa cano longo"></div>
+    </div>
+    <div class="grid2" id="m_caWrap" style="${e.tipo==='uniforme'?'display:none':''}">
       <div class="field"><label>Nº do CA</label><input id="m_ca" value="${esc(e.ca||'')}"></div>
       <div class="field"><label>Validade do CA</label><input type="date" id="m_caval" value="${esc(e.caValidade||'')}"></div>
     </div>
@@ -703,7 +756,8 @@ function openEpi(id){
       const descricao=$('#m_desc').value.trim(); if(!descricao){toast('Informe a descrição','err');return false;}
       if(!CONFIGURED){ toast('Configure o Firebase para salvar','err'); return false; }
       const novoSaldo=Number($('#m_est').value)||0, motivo=$('#m_motivo').value.trim();
-      const rec={descricao,ca:$('#m_ca').value.trim(),caValidade:$('#m_caval').value||'',vidaUtilDias:Number($('#m_vida').value)||0,unidade:$('#m_un').value.trim()||'un',estoqueMinimo:Number($('#m_min').value)||0,empresa:COMPANY};
+      const tipo=$('#m_tipo').value;
+      const rec={descricao,tipo,ca:tipo==='uniforme'?'':$('#m_ca').value.trim(),caValidade:tipo==='uniforme'?'':($('#m_caval').value||''),vidaUtilDias:Number($('#m_vida').value)||0,unidade:$('#m_un').value.trim()||'un',estoqueMinimo:Number($('#m_min').value)||0,empresa:COMPANY};
       const ref=id?db.collection('epis').doc(id):db.collection('epis').doc();
       try{
         await db.runTransaction(async tx=>{
@@ -757,13 +811,37 @@ function prepEntrega(){
   $('#entData').value=todayISO();
   $('#declarText').textContent=DECLARACAO;
   $('#itemList').innerHTML=''; addItemRow();
+  $('#pendCargo').innerHTML='';
   initSig();
+}
+function mostrarPendentes(){
+  const box=$('#pendCargo'); box.innerHTML='';
+  const funcId=$('#entFunc').value; if(!funcId) return;
+  const f=DATA.funcionarios.find(x=>x.id===funcId), cargo=cargoDe(f);
+  if(!cargo){ box.innerHTML=`<div class="stockhint">Funcionário sem cargo vinculado — os itens obrigatórios não podem ser sugeridos.</div>`; return; }
+  const pend=situacaoMatriz(funcId).filter(x=>x.status!=='ok' && !caVencido(x.epi));
+  if(!pend.length){ box.innerHTML=`<div class="stockhint" style="color:var(--ok)">Em dia com os itens obrigatórios do cargo ${esc(cargo.nome)}.</div>`; return; }
+  box.innerHTML=`<div class="pend-box"><b>Itens pendentes do cargo ${esc(cargo.nome)}:</b><ul>${pend.map(x=>`<li>${x.quantidade}× ${esc(x.epi.descricao)} — ${x.status==='nunca'?'nunca entregue':'troca vencida em '+fmtBR(x.venc)}</li>`).join('')}</ul>
+    <button class="btn sm" type="button" onclick="adicionarPendentes()">Adicionar estes itens à entrega</button></div>`;
+}
+function adicionarPendentes(){
+  const funcId=$('#entFunc').value;
+  const pend=situacaoMatriz(funcId).filter(x=>x.status!=='ok' && !caVencido(x.epi));
+  // remove linhas vazias e as que já têm o mesmo EPI
+  [...document.querySelectorAll('#itemList .item-row')].forEach(r=>{ const v=r.querySelector('.it-epi').value; if(!v || pend.some(x=>x.epi.id===v)) r.remove(); });
+  pend.forEach(x=>{
+    addItemRow(); const row=[...document.querySelectorAll('#itemList .item-row')].pop();
+    row.querySelector('.it-epi').value=x.epi.id; row.querySelector('.it-qtd').value=x.quantidade;
+    row.querySelector('.it-motivo').value= x.status==='nunca'?'1ª entrega':'Troca (vida útil)';
+    stockHint(row.querySelector('.it-epi'));
+  });
+  toast(`${pend.length} item(ns) adicionado(s)`,'ok');
 }
 function epiOptions(sel){
   const list=byCompany(DATA.epis).sort((a,b)=>(a.descricao||'').localeCompare(b.descricao||''));
   return '<option value="">EPI...</option>'+list.map(e=>{
     const venc=caVencido(e);
-    return `<option value="${e.id}" ${e.id===sel?'selected':''} ${venc?'disabled':''}>${esc(e.descricao)}${venc?' — CA VENCIDO':''}</option>`;
+    return `<option value="${e.id}" ${e.id===sel?'selected':''} ${venc?'disabled':''}>${esc(e.descricao)}${e.tipo==='uniforme'?' (uniforme)':''}${venc?' — CA VENCIDO':''}</option>`;
   }).join('');
 }
 // CA vencido: validade anterior à data de referência (hoje por padrão). Item sem validade cadastrada não é bloqueado.
@@ -940,6 +1018,68 @@ function estornar(id){
       });
       await loadAll(); toast('Ficha estornada','ok'); return true;
     });
+}
+
+/* Cargos — matriz de EPIs e uniformes obrigatórios */
+function renderCargos(){
+  const box=$('#cargosList'); if(!box) return; box.innerHTML='';
+  const list=DATA.cargos.filter(c=>c.empresa===COMPANY).sort((a,b)=>a.nome.localeCompare(b.nome));
+  if(!list.length){ box.innerHTML=`<div class="card pad"><div class="empty">Nenhum cargo cadastrado para ${esc(coNome(COMPANY))}. ${isAdmin()?'Clique em <b>+ Novo cargo</b>.':''}</div></div>`; return; }
+  list.forEach(c=>{
+    const nFunc=DATA.funcionarios.filter(f=>f.cargoId===c.id && f.ativo!==false).length;
+    const linhas=(c.itens||[]).map(it=>{ const e=DATA.epis.find(x=>x.id===it.epiId); if(!e) return '';
+      const prazo=Number(it.prazoTrocaDias)||Number(e.vidaUtilDias)||0;
+      return `<tr><td>${esc(e.descricao)}${e.tipo==='uniforme'?' <span class="tag tipo-unif">uniforme</span>':''}</td><td class="right">${Number(it.quantidade)||1}</td>
+        <td class="right">${prazo?prazo+' dias'+(it.prazoTrocaDias?'':' <span class="muted">(vida útil)</span>'):'—'}</td></tr>`; }).join('');
+    const card=el('div','card cargo-card',`<div class="head"><h3>${esc(c.nome)} <span class="muted" style="font-weight:500;font-size:13px">· ${nFunc} funcionário(s) ativo(s)</span></h3>
+      <div class="row-actions"><button class="btn ghost sm only-admin" onclick="openCargo('${c.id}')">Editar</button>
+      <button class="btn danger sm only-admin" onclick="excluirCargo('${c.id}')">Excluir</button></div></div>
+      <div class="table-wrap" style="border:0;border-radius:0;box-shadow:none"><table><thead><tr><th>EPI / uniforme obrigatório</th><th class="right">Qtd</th><th class="right">Troca a cada</th></tr></thead>
+      <tbody>${linhas||'<tr><td colspan="3"><div class="empty">Nenhum item definido.</div></td></tr>'}</tbody></table></div>`);
+    box.appendChild(card);
+  });
+}
+function mxRow(it={}){
+  const list=byCompany(DATA.epis).sort((a,b)=>(a.descricao||'').localeCompare(b.descricao||''));
+  const row=el('div','mx-row',`
+    <div class="field" style="margin:0"><select class="mx-epi"><option value="">EPI ou uniforme...</option>${list.map(e=>`<option value="${e.id}" ${e.id===it.epiId?'selected':''}>${esc(e.descricao)}${e.tipo==='uniforme'?' (uniforme)':''}${e.vidaUtilDias?' — vida útil '+e.vidaUtilDias+'d':''}</option>`).join('')}</select></div>
+    <div class="field" style="margin:0"><input type="number" class="mx-qtd" min="1" value="${Number(it.quantidade)||1}" title="Quantidade"></div>
+    <div class="field" style="margin:0"><input type="number" class="mx-prazo" min="0" value="${it.prazoTrocaDias||''}" placeholder="Troca (dias)" title="Deixe vazio para usar a vida útil do EPI"></div>
+    <button class="rm" type="button" title="Remover" onclick="this.closest('.mx-row').remove()">×</button>`);
+  $('#mxList').appendChild(row);
+}
+function openCargo(id){
+  if(!COMPANY){ toast('Cadastre uma empresa primeiro (aba Empresas)','err'); return; }
+  if(!byCompany(DATA.epis).length){ toast('Cadastre os EPIs e uniformes primeiro (aba EPIs & estoque)','err'); return; }
+  const c=id?DATA.cargos.find(x=>x.id===id):{itens:[]};
+  modal(`${id?'Editar':'Novo'} cargo`,`
+    <div class="grid2">
+      <div class="field"><label>Nome do cargo *</label><input id="cg_nome" value="${esc(c.nome||'')}" placeholder="Ex.: Ajudante de entrega"></div>
+      <div class="field"><label>CBO (opcional)</label><input id="cg_cbo" value="${esc(c.cbo||'')}" placeholder="Ex.: 7832-25"></div>
+    </div>
+    <label style="font-size:12.5px;font-weight:600;color:var(--muted)">EPIs e uniformes obrigatórios · quantidade · troca a cada (dias)</label>
+    <div id="mxList" style="margin-top:6px"></div>
+    <button class="btn ghost sm" type="button" onclick="mxRow()">+ Adicionar item</button>
+    <div class="stockhint" style="margin-top:8px">Prazo de troca vazio = usa a vida útil cadastrada no EPI.</div>`,
+    async()=>{
+      const nome=$('#cg_nome').value.trim(); if(!nome){ toast('Informe o nome do cargo','err'); return false; }
+      const itens=[]; const vistos=new Set();
+      document.querySelectorAll('#mxList .mx-row').forEach(r=>{ const epiId=r.querySelector('.mx-epi').value; if(!epiId||vistos.has(epiId)) return; vistos.add(epiId);
+        itens.push({epiId,quantidade:Number(r.querySelector('.mx-qtd').value)||1,prazoTrocaDias:Number(r.querySelector('.mx-prazo').value)||0}); });
+      const rec={nome,cbo:$('#cg_cbo').value.trim(),itens,empresa:COMPANY};
+      await save('cargos',id,rec);
+      // mantém o nome do cargo atualizado no cadastro dos funcionários
+      if(id){ const b=db.batch(); DATA.funcionarios.filter(f=>f.cargoId===id && f.funcao!==nome).forEach(f=>b.update(db.collection('funcionarios').doc(f.id),{funcao:nome})); await b.commit(); await loadAll(); }
+      toast('Cargo salvo','ok'); return true;
+    });
+  (c.itens&&c.itens.length?c.itens:[{}]).forEach(it=>mxRow(it));
+}
+async function excluirCargo(id){
+  const c=DATA.cargos.find(x=>x.id===id);
+  const n=DATA.funcionarios.filter(f=>f.cargoId===id).length;
+  if(n){ toast(`Há ${n} funcionário(s) neste cargo. Troque o cargo deles antes de excluir.`,'err'); return; }
+  if(!confirm(`Excluir o cargo ${c.nome}?`)) return;
+  await db.collection('cargos').doc(id).delete(); await loadAll(); toast('Cargo excluído','ok');
 }
 
 /* Meus EPIs — perfil Funcionário */
@@ -1291,7 +1431,7 @@ async function exportarBackup(){
   if(!isAdmin()){ toast('Somente o administrador','err'); return; }
   const btn=$('#btnBackup'); btn.disabled=true; btn.textContent='Gerando backup...';
   try{
-    const cols=['empresas','usuarios','funcionarios','epis','entregas','movimentacoes'];
+    const cols=['empresas','usuarios','cargos','funcionarios','epis','entregas','movimentacoes'];
     const dados={};
     for(const c of cols){ const snap=await db.collection(c).get(); dados[c]=snap.docs.map(d=>({id:d.id,...serial(d.data())})); }
     const agora=new Date(), z=n=>String(n).padStart(2,'0');
@@ -1307,8 +1447,11 @@ async function exportarBackup(){
       const wb=XLSX.utils.book_new();
       const add=(nome,linhas)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(linhas.length?linhas:[{'(vazio)':''}]),nome);
       add('Empresas',dados.empresas.map(c=>({Codigo:c.id,'Razão social':c.nome,'Nome curto':c.nomeCurto,CNPJ:c.cnpj,Endereço:c.endereco,Telefone:c.telefone,'E-mail':c.email})));
-      add('Funcionarios',dados.funcionarios.map(f=>({Empresa:coNome(f.empresa),Nome:f.nome,Função:f.funcao,Matrícula:f.matricula,CPF:f.cpf,Ativo:f.ativo===false?'N':'S'})));
-      add('EPIs',dados.epis.map(e=>({Empresa:coNome(e.empresa),Descrição:e.descricao,CA:e.ca,'Validade CA':fmtBR(e.caValidade),'Vida útil (dias)':e.vidaUtilDias,Unidade:e.unidade,Estoque:e.estoque,'Estoque mínimo':e.estoqueMinimo})));
+      const cargoNome=id=>(dados.cargos.find(c=>c.id===id)||{}).nome||'';
+      const mtz=[]; dados.cargos.forEach(c=>(c.itens||[]).forEach(i=>mtz.push({Empresa:coNome(c.empresa),Cargo:c.nome,CBO:c.cbo||'','EPI / uniforme':(dados.epis.find(e=>e.id===i.epiId)||{}).descricao||i.epiId,Qtd:i.quantidade,'Troca (dias)':i.prazoTrocaDias||'vida útil'})));
+      add('Cargos',mtz);
+      add('Funcionarios',dados.funcionarios.map(f=>({Empresa:coNome(f.empresa),Nome:f.nome,Cargo:cargoNome(f.cargoId)||f.funcao,Matrícula:f.matricula,CPF:f.cpf,Ativo:f.ativo===false?'N':'S'})));
+      add('EPIs',dados.epis.map(e=>({Empresa:coNome(e.empresa),Tipo:e.tipo==='uniforme'?'Uniforme':'EPI',Descrição:e.descricao,CA:e.ca,'Validade CA':fmtBR(e.caValidade),'Vida útil (dias)':e.vidaUtilDias,Unidade:e.unidade,Estoque:e.estoque,'Estoque mínimo':e.estoqueMinimo})));
       const fichas=[]; dados.entregas.forEach(g=>(g.itens||[]).forEach(i=>fichas.push({Data:fmtBR(g.data),Empresa:coNome(g.empresa),Funcionário:g.funcionarioNome,CPF:g.cpf,EPI:i.descricao,CA:i.ca,Qtd:i.quantidade,Motivo:i.motivo,
         Status:g.status||'ativa','Motivo estorno':g.motivoEstorno||'','Registrado por':g.criadoPorNome||'','Código de integridade':g.hash||''})));
       add('Fichas',fichas);
@@ -1435,7 +1578,10 @@ async function confirmarImport(){
   try{
     let batch=db.batch(), n=0, total=0;
     const commitIf=async()=>{ if(n>=400){ await batch.commit(); batch=db.batch(); n=0; } };
-    for(const f of fNovos){ const {_dup,...rec}=f; rec.criadoEm=FV().serverTimestamp(); batch.set(db.collection('funcionarios').doc(),rec); n++; total++; await commitIf(); }
+    const nCargo=t=>slug(String(t||''));
+    for(const f of fNovos){ const {_dup,...rec}=f;
+      const cg=DATA.cargos.find(c=>c.empresa===rec.empresa && nCargo(c.nome)===nCargo(rec.funcao)); if(cg){ rec.cargoId=cg.id; rec.funcao=cg.nome; }
+      rec.criadoEm=FV().serverTimestamp(); batch.set(db.collection('funcionarios').doc(),rec); n++; total++; await commitIf(); }
     for(const e of eNovos){ const {_dup,...rec}=e; rec.criadoEm=FV().serverTimestamp(); batch.set(db.collection('epis').doc(),rec); n++; total++; await commitIf(); }
     if(n>0) await batch.commit();
     toast(`${total} registros importados`,'ok');
@@ -1451,7 +1597,7 @@ setCompany('');
 if(CONFIGURED){
   auth.onAuthStateChanged(user=>{
     if(user){ onLogin(user); }
-    else{ ME=null; DATA={funcionarios:[],epis:[],entregas:[],usuarios:[]}; closeModal(); showAuth('loginCard'); }
+    else{ ME=null; DATA={funcionarios:[],epis:[],entregas:[],usuarios:[],cargos:[]}; closeModal(); showAuth('loginCard'); }
   });
 }else{
   $('#authScreen').classList.add('hidden'); $('#setupBanner').classList.remove('hidden');
